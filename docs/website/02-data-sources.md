@@ -1,0 +1,155 @@
+# 02 - Data sources, scheduler, and kill-switch map
+
+Purpose: list every upstream the server calls, how fragile and how legally exposed each one is, and which UI section disappears if it is switched off.
+The decided plan is "same sources as the website + server-side kill switches per source and per section". This doc proposes the switch IDs. Paths are relative to `is-stevens-open`. No credential values appear here; env var names only.
+
+## Legend
+
+| Column | Meaning |
+|---|---|
+| Fragility H/M/L | **H**: HTML/regex scrape, spoofed headers or token extraction. **M**: undocumented JSON or internal API. **L**: documented API. |
+| Legal tier | **Official-public**: government or documented open API, no key. **Official-keyed**: documented API with our own key or OAuth client. **Tolerated-undocumented**: a JSON/feed the site serves publicly, used without auth and without spoofing. **Risky**: header spoofing, token extraction, HTML scraping, credentials of unclear provenance, or terms that likely forbid the use. |
+| Kill switch | Proposed ID. `src.*` disables one upstream; `section.*` hides one UI section. **PROPOSAL** (nothing like this exists today). |
+
+Shared TTL behavior:
+- `getCacheTTL()` gives 5 min peak (08:00-10:00), 20 min active (03:00-23:30) and 12 h quiet (`src/scheduling/operating-windows.ts:65-89, 277-289`).
+- Most fetchers use it through `getForecastCacheTTL()` or `getWSDOTCacheTTL()` (`src/core/cache.ts:55-78`).
+
+## Source inventory
+
+### Resort operations (lifts, terrain, snow depth)
+
+| # | Source | Endpoint (no keys) | Auth | Method | Consumer | TTL / cadence | Fallback when failing | Frag. | Legal tier | Kill switch |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Vail Terrain (Stevens) | POST `cache.snow.com/api/TerrainApi/GetTerrainStatus` body `{ResortId:17}` | none; **spoofs `Origin: https://www.stevenspass.com`**, UA `stevens-pass/1.0` | Undocumented JSON from the resort site | `src/resorts/stevens/providers/resort-status.ts:23-25, 181-189` | Core cache `getCacheTTL`; timeout `TIMEOUT_STEVENS_PASS_MS` 15 s | Returns a `status:"Error"` object. **The error is cached over the last good value** (`src/core/status-service.ts:247-249`). | H | Risky | `src.vail-terrain` |
+| 2 | Vail snow report (Stevens) | GET `cache.snow.com/api/WeatherApi/GetWeather/stevenspass` | none; UA `stevens-pass/1.0` | Undocumented JSON | `src/resorts/stevens/snowfall/snow-report.ts:18-19, 127-136` | `getForecastCacheTTL` | Stale cache as `isStaleFallback`, **no age limit**, else null (:194-206, 260-272) | M | Tolerated-undocumented | `src.vail-snow-report` |
+| 3 | mtnpowder feed (Crystal) | GET `mtnpowder.com/feed/v3.json?resortId[]=80` | `CRYSTAL_MOUNTAIN_REPORT_BEARER_TOKEN`, sent as **`bearer_token` query param** | Vendor JSON feed. Token provenance undocumented. | `src/resorts/crystal/providers/source-client.ts:5-6, 133-143` | `getForecastCacheTTL`; 15 s timeout | Stale with no age limit, else null; status becomes Error (:263-279) | M | Risky until the token's origin and permission are confirmed | `src.mtnpowder` |
+| 4 | Summit reportpal | GET `www.summitatsnoqualmie.com/api/reportpal?resortName=ss&useReportPal=true` | none; UA `is-stevens-open/1.0` | Undocumented site API route | `src/resorts/summit-snoqualmie/providers/summit-reportpal-client.ts:11-12, 128-156` | Status: core cache. Snow report: `getForecastCacheTTL`. | Status becomes Error. Snow report: stale with no age limit (`snowfall/snow-report.ts:219-233`). | M | Tolerated-undocumented | `src.summit-reportpal` |
+| 5 | White Pass HTML | GET `skiwhitepass.com/the-mountain/{hours-and-lifts,grooming-report,snow-report}`; **POST `skiwhitepass.com/!/nocache`** copying the site's own call | none | HTML scrape (regex, no DOM) | `src/resorts/white-pass/providers/source-client.ts:6-11, 151-171`; `source-parser.ts:56-188` | Per-page HTML cache `getForecastCacheTTL`; 10 s timeout | Stale HTML with no age limit (:97-104, 135-142, 222-229) | H | Risky | `src.whitepass-html` |
+| 6 | Mt Baker HTML | GET `www.mtbaker.us/snow-report/` | none | HTML scrape (CSS-class regex) | `src/resorts/mt-baker/providers/source-client.ts:6-41`; `source-parser.ts:81-617` | `getForecastCacheTTL`; 10 s | Stale HTML with no age limit (:90-97) | H | Risky | `src.mtbaker-html` |
+
+Router: a static `Record<ResortKey, fetcher>` with no fallback chain (`src/fetchers/resort/resort-status.ts:11-23`; `src/fetchers/snowfall/resort-snow-report.ts:11-23`).
+
+### Roads (WSDOT) and commute
+
+| # | Source | Endpoint | Auth | Method | Consumer | TTL / cadence | Fallback | Frag. | Legal tier | Kill switch |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 7 | WSDOT MountainPassConditions | GET `wsdot.wa.gov/traffic/api/MountainPassConditions/MountainPassConditionsREST.svc/GetMountainPassConditionsAsJson` | `WSDOT_ACCESS_CODE` (query `AccessCode`, read once at module load) | Official API | `src/fetchers/road/conditions/wsdot/wsdot.ts:24, 108-144` | `getWSDOTCacheTTL`; `TIMEOUT_WSDOT_MS` 10 s | Error status cached (:532-542) | L | Official-keyed | `src.wsdot-pass` |
+| 8 | WSDOT HighwayAlerts | GET `.../HighwayAlerts/HighwayAlertsREST.svc/SearchAlertsAsJson` by state route + time window | `WSDOT_ACCESS_CODE` | Official API | `src/fetchers/road-alerts/wsdot/wsdot-highway-alerts-fetcher.ts:20, 74-132` | Assessment cached with the WSDOT TTL (`status-service.ts:310-339`) | **Any failure returns `[]`, which reads as "no alerts"** (:109-132) | L | Official-keyed | `src.wsdot-alerts` |
+| 9 | WSDOT HighwayCameras metadata | GET `.../HighwayCameras/HighwayCamerasREST.svc/GetCamerasAsJson` | `WSDOT_ACCESS_CODE` | Official API | `src/fetchers/road/cameras/wsdot/wsdot-cameras.ts:24, 345-349, 388-541` | `WSDOT_CAMERAS_METADATA_TTL_MS` 24 h; refreshed daily | Serves old metadata | L | Official-keyed | `src.wsdot-cameras` |
+| 10 | WSDOT camera images (health + proxy) | `ImageURL` hosts taken from the metadata (allowlist) | none | Image fetch | `wsdot-cameras.ts:633-666` (probe), `:1007+` (proxy) | Probe each 20-min cycle; image fresh 60 s, stale 5 min; max 2 MB | Stale image up to 5 min; DOWN after 3 failures | L | Official-public | `src.wsdot-camera-images` |
+| 11 | WSDOT TravelTimes | GET `.../TravelTimes/TravelTimesREST.svc/GetTravelTimeAsJson?TravelTimeID=` | `WSDOT_ACCESS_CODE`; IDs from **global** `WSDOT_TRAVEL_TIME_ID_EASTBOUND/_WESTBOUND` | Official API | `src/core/commute.ts:27-28, 662-690` | Only when Google fails | Unavailable when no ID. **All resorts share one route ID** (:662-669). | L | Official-keyed | `src.wsdot-traveltimes` |
+| 12 | Google Routes | POST `routes.googleapis.com/directions/v2:computeRoutes`; FieldMask `routes.duration,routes.staticDuration,routes.distanceMeters,fallbackInfo` | `GOOGLE_MAPS_API_KEY` (header `X-Goog-Api-Key`) | Official paid API | `src/core/commute.ts:25-26, 552-573` | `COMMUTE_REFRESH_MINUTES` default 30, morning 15. Skipped in quiet hours or when road/resort is closed (:400-439). Only the active direction is refreshed; cutover at `COMMUTE_DIRECTION_CUTOVER_HOUR` 13. | Last good kept for `COMMUTE_CACHE_GRACE_MINUTES` 180. Daily cap `COMMUTE_GOOGLE_MAX_REQUESTS_PER_DAY` 10000, in memory, global, **reset on restart** (:235-254, 460-480). | L | Official-keyed (billable) | `src.google-routes` |
+
+### Weather, forecast, alerts
+
+| # | Source | Endpoint | Auth | Method | Consumer | TTL / cadence | Fallback | Frag. | Legal tier | Kill switch |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 13 | NWS points / stations / latest observation / forecast | `api.weather.gov/points/{lat},{lon}`, `/stations`, `/stations/{id}/observations/latest` | none; UA = legacy site name + owner contact email | Official API | `src/fetchers/forecast/noaa/noaa.ts:40-42, 421, 445-600, 653` | Points 7 d, stations 12 h, observation 15 min, forecast 60 min (`config.ts:583-619`). ETag/304; 3 retries. | Expired cache of any age. **The failure throttle is module-global across resorts** (`noaa.ts:129, 240-258`). | L | Official-public | `src.nws-forecast` |
+| 14 | NWS gridpoints (7-day elevation) | points, then `forecastGridData` | none | Official API | `src/fetchers/forecast/noaa/noaa-elevation-forecast.ts:47, 906-940` | max(forecast TTL, 6 h); at most 5 refreshes per PT day | Stale when the budget is spent or a fetch fails | L | Official-public | `src.nws-gridpoints` |
+| 15 | Open-Meteo | `api.open-meteo.com/v1/forecast` (hourly temp, snowfall, precip, apparent temp, weathercode) | none | Open API | `src/fetchers/forecast/meteo/open-meteo-elevation.ts:17-113`; `src/services/elevation-forecast/service.ts:36, 67-100` | 30 min | null. Gap-fill only, except Mt Baker where it is primary. | L | Official-public. **Verify licence:** the free tier is non-commercial; a store app with donation links may need the paid plan. | `src.open-meteo` |
+| 16 | NWS alerts | `api.weather.gov/alerts/active?point={lat},{lon}` | none | Official API | `src/fetchers/forecast/nws/nws-alerts.ts:22-26, 194-296` | `NWS_ALERTS_CACHE_TTL_MS` 20 min; throttle `MIN_API_CALL_INTERVAL_MS` 5 min | Same-day stale only. The fetch itself has no timeout (relies on a 3 s race). | L | Official-public | `src.nws-alerts` |
+| 17 | OpenSnow via Vail | POST `cache.snow.com/api/weatherapi/GetOpenSnowWeatherForecast` x3 (base/mid/peak) | none; **spoofs `Origin: https://www.stevenspass.com` for every resort** | Undocumented JSON, OpenSnow-branded data | `src/fetchers/forecast/opensnow/snow-forecast.ts:14-15, 163-191`; used by Stevens, Summit, White Pass, Mt Baker | Daily cache keyed by PT date, refreshed after `getForecastCacheTTL` | Same-day stale only, else null (:614-633) | H | Risky | `src.opensnow` |
+| 18 | Crystal forecast | same mtnpowder fetch as #3 | as #3 | as #3 | `src/resorts/crystal/forecast/forecast.ts:78-81` | as #3 | as #3 | M | as #3 | `src.mtnpowder` |
+
+### Snowfall analytics
+
+| # | Source | Endpoint | Auth | Method | Consumer | TTL / cadence | Fallback | Frag. | Legal tier | Kill switch |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 19 | NOHRSC SFAv2 72 h | GET dir listing `www.nohrsc.noaa.gov/snowfall/data/YYYYMM/`, regex `sfav2_CONUS_72h_\d{10}\.tif`, then a GeoTIFF download | none | Official public file; regex over the directory listing | `src/fetchers/snowfall/nohrsc/nohrsc.ts:44-48, 158-397` | `NOHRSC_CACHE_TTL_MS` 6 h; forced daily 03:00 PT | Stale, no limit | M | Official-public | `src.nohrsc` |
+| 20 | NWS WRH timeseries + Synoptic | GET `www.weather.gov/wrh/timeseries?...` (HTML table). If no rows: fetch `www.weather.gov/source/wrh/apiKey.js`, regex out `mesoToken`, then GET `api.synopticdata.com/v2/stations/timeseries?...&token=` | **Token extracted from weather.gov JS**; spoofs `Origin: https://www.weather.gov` + Referer | HTML scrape + token extraction | `src/fetchers/snowfall/nws-wrh/nws-wrh-timeseries.ts:10-17, 385, 456-558, 950-955` | 20 min; hard stale 2 h | Stale up to 2 h, then the next source. **The token-bearing URL is logged on HTTP error** (:518, 1064). | H | Risky | `src.wrh-synoptic` |
+| 21 | USDA NRCS SNOTEL | GET `wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/{id}:WA:SNTL/...` | none | Official public CSV | `src/fetchers/snowfall/snotel/snotel-timeseries.ts:18-22, 81-86, 334-343` | 20 min; hard stale 2 h | Fall through to the next source | L | Official-public | `src.snotel` |
+
+Recent-snow chain (primary, then fallback; `src/fetchers/snowfall/recent-snowfall.ts:61-75`):
+
+| Resort | Primary | Fallback |
+|---|---|---|
+| Stevens | SNOTEL 791 | WRH STS48 |
+| Crystal | SNOTEL 817 | WRH GRN62 |
+| Summit | SNOTEL 899 | WRH SNO30 |
+| White Pass | SNOTEL 863 | WRH TWHIT |
+| Mt Baker | WRH MTB42 | SNOTEL 909 |
+
+### Cameras, power, community, AI
+
+| # | Source | Endpoint | Auth | Method | Consumer | TTL / cadence | Fallback | Frag. | Legal tier | Kill switch |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 22 | Brownrice webcams (Stevens, White Pass; wired for Baker but its map is empty) | HLS `streamer8.brownrice.com/<id>/<id>.stream/main_playlist.m3u8` over https, **then plain http**; viewer count `player.brownrice.com/cam-control/camera-viewers.php` | none | Undocumented stream probe | `src/fetchers/road/cameras/brownrice/webcams.ts:16-17, 28-31, 78-160` | `WEBCAM_CACHE_TTL_MS` 5 min; 5 s timeout | Offline flags; "likely power outage" heuristic when all are offline | M | Tolerated-undocumented | `src.brownrice` |
+| 23 | Verkada (Crystal) | GET `vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/<camId>/` (redirect manual) | none | Embed reachability check | `src/resorts/crystal/cameras/webcams.ts:16-52` | 5 min | Offline | M | Tolerated-undocumented | `src.verkada` |
+| 24 | YouTube (Summit) | Client-side iframe embed only; no server fetch | none | Official embed | `src/resorts/summit-snoqualmie/cameras/camera-map.ts:7-15`; CSP `frameSrc` (`src/core/server.ts:254`) | n/a | n/a | M (IDs change) | Official-public (embed ToS) | `src.youtube-embeds` |
+| 25 | Chelan County PUD (Stevens) | GET `services1.arcgis.com/.../Outages_view/FeatureServer/0/query` (server-side 5 mi buffer) | none | Public ArcGIS layer | `src/fetchers/infrastructure/power/chelan-pud/chelan-pud-fetcher.ts:10-41` | Fixed 5 min (`src/core/cache.ts:294-327`) | UNKNOWN (cached) | M | Official-public (no ToS reviewed) | `src.chelan-pud` |
+| 26 | PSE (Crystal, Summit) | GET `www.pse.com/api/sitecore/OutageMap/GetOutagesForAnonymousUser` (all outages, haversine filter) | none | Undocumented site endpoint | `src/fetchers/infrastructure/power/pse/pse-fetcher.ts:8-43` | 5 min | UNKNOWN | M | Tolerated-undocumented | `src.pse` |
+| 27 | Reddit | POST `www.reddit.com/api/v1/access_token` (refresh grant), GET `oauth.reddit.com/r/{sub}/new` | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REFRESH_TOKEN`, `REDDIT_USER_AGENT` | Official OAuth API | `src/fetchers/community/reddit/reddit-token.ts:20-79`; `reddit.ts:263-351` | 20 min per resort; token cached until expiry minus 60 s; blocked-user sync 24 h | Cached within TTL, else `fetch_failed`. Gated by `REDDIT_TILE_ENABLED` (**default false**). | L | Official-keyed. **Verify Reddit Data API terms** for display in a commercial/store app. | `src.reddit` |
+| 28 | Anthropic (advisor narrative) | SDK `messages.create`, model `AI_SUMMARY_MODEL` (default `claude-haiku-4-5-20251001`) | `ANTHROPIC_API_KEY` | Official paid API | `src/services/ai-summary/ai-summary-provider.ts:5-108`; `config.ts:1178-1206` | Only near 06:00, 08:00, 10:00 and 16:30 local (±10 min); dedupe by content hash; last-known-good for the same day (`ai-summary-service.ts:32-180`) | null; rules-only result | L | Official-keyed (billable) | `src.anthropic` |
+
+AI flags: `AI_SUMMARY_ENABLED` (default false) and `AI_SUMMARY_SHADOW_MODE` (default **true**: the API is called and logged but not shown) (`src/core/config.ts:1183-1189`).
+
+## Scheduler details
+
+| Job | When | Code |
+|---|---|---|
+| Unified refresh | Slots on a fixed grid from 03:00 local: every 20 min, every 5 min inside the peak, none after 23:30. Delay computed by `getNextRefreshInfo`. | `src/scheduling/background-scheduler.ts:174-188`; `operating-windows.ts:346-408` |
+| Clock source | **Only `getResortConfig(allowed[0]).scheduling`.** Per-resort peaks (White Pass 07:30, Baker 07:00) are ignored on the server; only the browser reads them via `window.RESORT_SCHEDULING_CONFIG`. | `background-scheduler.ts:85, 175-178`; `src/core/resorts/scheduling/resort-scheduling-config.ts:48-64` |
+| Per-cycle order (each resort in parallel) | 1. `getStatus(force=true)` (road, resort, alerts, power, weather, forecast, snow report, NWS alerts, cached webcam health, Reddit). 2. Recent snow intervals. 3. Advisor (+ AI). 4. Commute. 5. WSDOT camera health. | `background-scheduler.ts:106-165` |
+| NWS points | every `NWS_POINTS_REFRESH_INTERVAL_MS` (6 d) | :198-210 |
+| NWS stations | every 11 h | :216-228 |
+| WSDOT camera metadata | every `WSDOT_CAMERAS_METADATA_REFRESH_MS` (24 h) | :234-251 |
+| NOHRSC + advisor | daily 03:00 in the first resort's timezone | :290-329 |
+| Initial population | after `INITIAL_REFRESH_DELAY_MS` (5 s): NWS points/stations, then all caches, then camera metadata | :343-412 |
+| Seasonal skip | `SEASON_OVER` resorts are skipped; jobs stop if every resort is closed | :75-82, 107-111 |
+
+Status-call timeouts and races inside `getStatus` (`src/core/status-service.ts`):
+
+| Field | Timeout |
+|---|---|
+| road, resort | Awaited, blocking |
+| road alerts | Raced at `TIMEOUT_WSDOT_MS` 10 s (:310-339) |
+| power | Awaited, try/catch, no race (:344-353) |
+| weather station, elevation forecast | `TIMEOUT_NOAA_MS` 5 s (:391-443) |
+| resort forecast | `TIMEOUT_STEVENS_FORECAST_MS` 3 s (:451-478) |
+| snow report | Not raced (:459-494) |
+| NWS alerts | 3 s (:505-525) |
+| recent snow | 3 s (:546-573) |
+| Reddit | Borrows the 3 s NWS-alert timeout (:118-152) |
+
+Operating windows (used for status evaluation, not polling): see 01 per resort. Before `operatingHours.start` the status is PENDING, inside the window EVALUATING, after it CLOSED (`operating-windows.ts:197-213`).
+
+## UI section to source dependency (kill-switch impact)
+
+| Section (proposed `section.*`) | StatusResponse field or endpoint | Sources | Website renderer |
+|---|---|---|---|
+| `section.status-hero` (never killable; degrades to UNKNOWN) | `status`, `messages`, `resortSeasonStatus`, `resortOperatingStatus*` | #1/#3/#4/#5/#6 + #7 | `public/app.js`; `src/helpers/ui-status/` |
+| `section.lifts` | `sourceChecks[].liftNamesByStatus`, `operationsData` | #1, #3, #4, #5, #6 | `src/helpers/ui-tiles/lifts.ts`, `operations.ts`, `at-glance-lifts.ts` |
+| `section.road` | `sourceChecks[road]` (eastbound/westbound) | #7. Baker has no pass, so alerts only. | `ui-tiles/road-details.ts` |
+| `section.road-alerts` | `roadAlertAssessment` | #8 | `src/helpers/ui-road/road-alert-helpers.ts` |
+| `section.road-cameras` | `GET /api/v2/road-cameras` + image proxy | #9, #10 | `ui-tiles/cameras.ts` |
+| `section.webcams` | `webcamHealth`, `window.RESORT_CAMERAS` | #22, #23, #24 | `ui-tiles/cameras.ts` |
+| `section.weather-now` | `weatherStation` | #13 | `ui-tiles/at-glance-weather.ts`, `forecast-detail.ts` |
+| `section.forecast-7day` | `elevationForecast7Day` | #14, #15 | `ui-tiles/elevation-forecast.ts` |
+| `section.resort-forecast` | `resortForecast`, `resortSnowReport` (depths) | #17 or #18, #2/#3/#4/#5/#6 | `ui-tiles/recent-snow-modal.ts` |
+| `section.recent-snow` | `recentSnowIntervals`, `recentSnowfall72h` | #19, #20, #21 | `ui-tiles/at-glance-recent-snow.ts`, `recent-snow-modal.ts` |
+| `section.weather-alerts` | `weatherAlerts` | #16 | `ui-tiles/alerts.ts` |
+| `section.power` | `powerStatus` | #25, #26 | notices / advisor |
+| `section.reddit` | `communityReportsReddit` | #27 | `ui-tiles/reddit.ts` |
+| `section.commute` | `GET /api/v2/commute` | #12, #11 | `ui-tiles/commute.ts` |
+| `section.advisor` | `GET /api/v2/advice` | All of the above, as inputs | `ui-tiles/at-glance-sisosig.ts`, `src/helpers/ui-advisor/` |
+| `section.ai-narrative` | `AdvisorResult.ai*` | #28 | `src/helpers/ui-advisor/` |
+
+Kill-switch semantics to implement (**PROPOSAL**):
+- `src.X` off: the fetcher is not called, and dependent fields return `null` with an explicit `disabledReason: "source_disabled"`, never a stale or fabricated value.
+- `section.Y` off: the field is omitted and `config.sections.Y = false` is returned so the app hides the card.
+- Advisor inputs from a disabled source must be treated as "missing" (cap confidence), not as "normal".
+- Takedown order of preference if a resort complains: their `src.*` (e.g. `src.vail-terrain`), then `section.lifts` for that resort only. So switches must be scoped per resort and per source: `{ resortKey?, id }`.
+
+## Carry into the app
+
+- **Highest legal and fragility exposure:** `src.vail-terrain`, `src.opensnow` (Origin spoofing), `src.wrh-synoptic` (token extraction), `src.whitepass-html`, `src.mtbaker-html`, `src.mtnpowder` (token provenance). Ship these behind default-on, remotely switchable flags from day one.
+- **Fix before relying on server data for push alerts:**
+  - Error results overwrite good cache (`status-service.ts:247-249`).
+  - WSDOT alert failure looks like "no alerts".
+  - Many snow-report caches have no hard-stale limit.
+  - Push alerts need a source freshness gate, not just a value.
+- **Persist the commute daily-cap counter and provider state.** In-memory reset on restart risks overspend.
+- **Per-resort scheduling:** to honor Baker 07:00 and White Pass 07:30 morning freshness, run the morning-of comparison refresh per resort.
+- **Expose `sourceChecks` and fetch timestamps per section in v3** so the app can show staleness honestly.
+- **Recheck licences** before store launch: Open-Meteo (free tier non-commercial), Reddit Data API, YouTube embed policy.

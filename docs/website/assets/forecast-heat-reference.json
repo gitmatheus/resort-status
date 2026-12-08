@@ -1,0 +1,520 @@
+{
+  "source": "src/helpers/unit-converter.ts:43-86; src/helpers/ui-tiles/elevation-forecast.ts:156-164,186-197,347-360; src/styles/components/_elevation-forecast.scss:841-862,878-1003,1006-1019",
+  "extractedAt": "2026-12-08",
+  "extractedBy": "node extract-forecast-heat.cjs <is-stevens-open> (transpiles and executes the source functions; static parse cross-checked)",
+  "locked": "D9: heat scale + neighbor blend must render identically on web, iOS, Android",
+  "inputRule": {
+    "description": "Renderer passes Math.round(valueCelsius) into tempColorCelsius for the cell and for each neighbor. Imperial users see the same Celsius bins; only the printed number is converted.",
+    "roundingSource": "src/helpers/ui-tiles/elevation-forecast.ts:347",
+    "clampC": {
+      "min": -50,
+      "max": 50,
+      "source": "src/helpers/unit-converter.ts:47-48"
+    }
+  },
+  "tempColorCelsius": [
+    {
+      "minC": null,
+      "maxC": -17,
+      "hex": "#b5179b",
+      "rgb": [
+        181,
+        23,
+        155
+      ],
+      "text": "#f4f4f4",
+      "wcagContrastTextOnHex": 5.36,
+      "sourceLine": "src/helpers/unit-converter.ts:82",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": -16,
+      "maxC": -16,
+      "hex": "#b5179f",
+      "rgb": [
+        181,
+        23,
+        159
+      ],
+      "text": "#f4f4f4",
+      "wcagContrastTextOnHex": 5.32,
+      "sourceLine": "src/helpers/unit-converter.ts:80",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": -15,
+      "maxC": -9,
+      "hex": "#7109b6",
+      "rgb": [
+        113,
+        9,
+        182
+      ],
+      "text": "#f4f4f4",
+      "wcagContrastTextOnHex": 7.9,
+      "sourceLine": "src/helpers/unit-converter.ts:78",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": -8,
+      "maxC": -6,
+      "hex": "#0078b7",
+      "rgb": [
+        0,
+        120,
+        183
+      ],
+      "text": "#ffffff",
+      "wcagContrastTextOnHex": 4.81,
+      "sourceLine": "src/helpers/unit-converter.ts:76",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": -5,
+      "maxC": 0,
+      "hex": "#59d2fd",
+      "rgb": [
+        89,
+        210,
+        253
+      ],
+      "text": "#2d3748",
+      "wcagContrastTextOnHex": 6.89,
+      "sourceLine": "src/helpers/unit-converter.ts:74",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 1,
+      "maxC": 3,
+      "hex": "#c1fdfb",
+      "rgb": [
+        193,
+        253,
+        251
+      ],
+      "text": "#2d3748",
+      "wcagContrastTextOnHex": 10.68,
+      "sourceLine": "src/helpers/unit-converter.ts:72",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 4,
+      "maxC": 4,
+      "hex": "#fff4df",
+      "rgb": [
+        255,
+        244,
+        223
+      ],
+      "text": "#2d3748",
+      "wcagContrastTextOnHex": 10.99,
+      "sourceLine": "src/helpers/unit-converter.ts:70",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 5,
+      "maxC": 5,
+      "hex": "#ffcd90",
+      "rgb": [
+        255,
+        205,
+        144
+      ],
+      "text": "#2d3748",
+      "wcagContrastTextOnHex": 8.21,
+      "sourceLine": "src/helpers/unit-converter.ts:68",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 6,
+      "maxC": 6,
+      "hex": "#ffb76b",
+      "rgb": [
+        255,
+        183,
+        107
+      ],
+      "text": "#2d3748",
+      "wcagContrastTextOnHex": 6.99,
+      "sourceLine": "src/helpers/unit-converter.ts:66",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 7,
+      "maxC": 7,
+      "hex": "#ffa652",
+      "rgb": [
+        255,
+        166,
+        82
+      ],
+      "text": "#2d3748",
+      "wcagContrastTextOnHex": 6.18,
+      "sourceLine": "src/helpers/unit-converter.ts:64",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 8,
+      "maxC": 8,
+      "hex": "#ff8d21",
+      "rgb": [
+        255,
+        141,
+        33
+      ],
+      "text": "#2d3748",
+      "wcagContrastTextOnHex": 5.19,
+      "sourceLine": "src/helpers/unit-converter.ts:62",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 9,
+      "maxC": 9,
+      "hex": "#ff7b00",
+      "rgb": [
+        255,
+        123,
+        0
+      ],
+      "text": "#f4f4f4",
+      "wcagContrastTextOnHex": 2.36,
+      "sourceLine": "src/helpers/unit-converter.ts:60",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 10,
+      "maxC": 10,
+      "hex": "#ff6f00",
+      "rgb": [
+        255,
+        111,
+        0
+      ],
+      "text": "#f4f4f4",
+      "wcagContrastTextOnHex": 2.54,
+      "sourceLine": "src/helpers/unit-converter.ts:58",
+      "commentMatchesRgb": true
+    },
+    {
+      "minC": 11,
+      "maxC": null,
+      "hex": "#ff6a00",
+      "rgb": [
+        255,
+        106,
+        0
+      ],
+      "text": "#f4f4f4",
+      "wcagContrastTextOnHex": 2.61,
+      "sourceLine": "src/helpers/unit-converter.ts:56",
+      "commentMatchesRgb": true
+    }
+  ],
+  "tempColorCelsiusCheck": {
+    "integersTested": "-60..60",
+    "mismatchesVsExecutedSource": []
+  },
+  "textRule": {
+    "source": "src/helpers/ui-tiles/elevation-forecast.ts:359",
+    "code": "const text = rounded <= -9 || rounded >= 9 ? \"#f4f4f4\" : getReadableTextColor(bg);",
+    "forcedLight": {
+      "whenRoundedCAtMost": -9,
+      "whenRoundedCAtLeast": 9,
+      "color": "#f4f4f4"
+    },
+    "otherwise": {
+      "function": "getReadableTextColor (src/helpers/ui-tiles/elevation-forecast.ts:156-164)",
+      "luminance": {
+        "r": 0.2126,
+        "g": 0.7152,
+        "b": 0.0722,
+        "channelScale": "0-255 sRGB, no linearization",
+        "source": "src/helpers/ui-tiles/elevation-forecast.ts:162"
+      },
+      "threshold": 140,
+      "below": "#ffffff",
+      "atOrAbove": "#2d3748",
+      "invalidHexFallback": "#2d3748"
+    }
+  },
+  "blend": {
+    "ratio": 0.5,
+    "channelRounding": "Math.round per RGB channel",
+    "leftMid": {
+      "code": "const leftMid = blendHexColors(leftColor, bg, 0.5);",
+      "source": "src/helpers/ui-tiles/elevation-forecast.ts:357"
+    },
+    "rightMid": {
+      "code": "const rightMid = blendHexColors(bg, rightColor, 0.5);",
+      "source": "src/helpers/ui-tiles/elevation-forecast.ts:358"
+    },
+    "neighborRule": "Neighbors are values[columnIndex-1] and values[columnIndex+1] of the same metric row of the same day (one rowMap per day). Missing/non-finite neighbor, first column (left) and last column (right) use the cell's own color, i.e. no blend on that side.",
+    "neighborSource": "src/helpers/ui-tiles/elevation-forecast.ts:349-358",
+    "gradient": {
+      "cssSource": "src/styles/components/_elevation-forecast.scss:841-858",
+      "angle": "90deg",
+      "stops": [
+        {
+          "color": "leftMid",
+          "at": 0
+        },
+        {
+          "color": "cellColor",
+          "at": 0.5
+        },
+        {
+          "color": "rightMid",
+          "at": 1
+        }
+      ],
+      "background": "background-color = cellColor underneath the gradient",
+      "edgeToEdge": "calc(-1 * var(--elev-forecast-col-padding)) / calc(-1 * var(--elev-forecast-col-padding)) (column padding --elev-forecast-col-padding = var(--space-3) = 8px)",
+      "rowStacking": "src/styles/components/_elevation-forecast.scss:860-862 margin-top: calc(-1 * var(--elev-forecast-row-gap)) so Max/Min/Chill rows touch",
+      "rowHeight": "var(--elev-forecast-row-height) = 32px"
+    }
+  },
+  "perDegreeExecuted": [
+    {
+      "c": -25,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -24,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -23,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -22,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -21,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -20,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -19,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -18,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -17,
+      "hex": "#b5179b",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -16,
+      "hex": "#b5179f",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -15,
+      "hex": "#7109b6",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -14,
+      "hex": "#7109b6",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -13,
+      "hex": "#7109b6",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -12,
+      "hex": "#7109b6",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -11,
+      "hex": "#7109b6",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -10,
+      "hex": "#7109b6",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -9,
+      "hex": "#7109b6",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": -8,
+      "hex": "#0078b7",
+      "text": "#ffffff"
+    },
+    {
+      "c": -7,
+      "hex": "#0078b7",
+      "text": "#ffffff"
+    },
+    {
+      "c": -6,
+      "hex": "#0078b7",
+      "text": "#ffffff"
+    },
+    {
+      "c": -5,
+      "hex": "#59d2fd",
+      "text": "#2d3748"
+    },
+    {
+      "c": -4,
+      "hex": "#59d2fd",
+      "text": "#2d3748"
+    },
+    {
+      "c": -3,
+      "hex": "#59d2fd",
+      "text": "#2d3748"
+    },
+    {
+      "c": -2,
+      "hex": "#59d2fd",
+      "text": "#2d3748"
+    },
+    {
+      "c": -1,
+      "hex": "#59d2fd",
+      "text": "#2d3748"
+    },
+    {
+      "c": 0,
+      "hex": "#59d2fd",
+      "text": "#2d3748"
+    },
+    {
+      "c": 1,
+      "hex": "#c1fdfb",
+      "text": "#2d3748"
+    },
+    {
+      "c": 2,
+      "hex": "#c1fdfb",
+      "text": "#2d3748"
+    },
+    {
+      "c": 3,
+      "hex": "#c1fdfb",
+      "text": "#2d3748"
+    },
+    {
+      "c": 4,
+      "hex": "#fff4df",
+      "text": "#2d3748"
+    },
+    {
+      "c": 5,
+      "hex": "#ffcd90",
+      "text": "#2d3748"
+    },
+    {
+      "c": 6,
+      "hex": "#ffb76b",
+      "text": "#2d3748"
+    },
+    {
+      "c": 7,
+      "hex": "#ffa652",
+      "text": "#2d3748"
+    },
+    {
+      "c": 8,
+      "hex": "#ff8d21",
+      "text": "#2d3748"
+    },
+    {
+      "c": 9,
+      "hex": "#ff7b00",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": 10,
+      "hex": "#ff6f00",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": 11,
+      "hex": "#ff6a00",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": 12,
+      "hex": "#ff6a00",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": 13,
+      "hex": "#ff6a00",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": 14,
+      "hex": "#ff6a00",
+      "text": "#f4f4f4"
+    },
+    {
+      "c": 15,
+      "hex": "#ff6a00",
+      "text": "#f4f4f4"
+    }
+  ],
+  "snowBar": {
+    "status": "candidate to keep, owner to confirm (not locked)",
+    "fill": {
+      "formula": "clamp(mm / 100, 0, 1); if 0 < fill < 0.02 then 0.02",
+      "fullAtMm": 100,
+      "minFill": 0.02,
+      "source": "src/helpers/ui-tiles/elevation-forecast.ts:202-206"
+    },
+    "cellBackground": "#dfe3ea",
+    "divider": "1px solid #c0c7d1",
+    "fillBackground": "linear-gradient(to top, #ffffff, #ffffffe0)",
+    "fillHeight": "calc((100% - 2px) * var(--snow-fill, 0))",
+    "cellSource": "src/styles/components/_elevation-forecast.scss:878-880,887-889",
+    "barSource": "src/styles/components/_elevation-forecast.scss:972-1003,1006-1011",
+    "track": {
+      "radius": "5px 5px 0 0",
+      "fillInsetPx": 2,
+      "fillRadius": "3px 3px 0 0"
+    },
+    "valueText": "number printed centered over the bar, 0.7rem/600, color var(--color-text-primary)",
+    "zeroValueText": "— (em dash) when mm <= 0 or rounds to 0.0"
+  },
+  "rainBar": {
+    "status": "candidate to keep, owner to confirm (not locked)",
+    "fill": {
+      "formula": "clamp(mm / 10, 0, 1); if 0 < fill < 0.02 then 0.02",
+      "fullAtMm": 10,
+      "minFill": 0.02,
+      "source": "src/helpers/ui-tiles/elevation-forecast.ts:211-215"
+    },
+    "cellBackground": "var(--color-gray-50, #f9fafb)",
+    "cellBackgroundResolved": "#f8fafc (--color-gray-50 is defined at src/styles/abstracts/_variables.scss:55, so the #f9fafb fallback never applies)",
+    "fillBackground": "linear-gradient(to top, #c2deed, #c2deed55)",
+    "fillHeight": "calc((100% - 2px) * var(--liquid-fill, 0))",
+    "barSource": "src/styles/components/_elevation-forecast.scss:1014-1019",
+    "designSpecDiscrepancy": "design/features/ui-add-vertical-bars-for-forecast-values.md:23 says fill #90d8ff; shipped code uses #c2deed"
+  }
+}
