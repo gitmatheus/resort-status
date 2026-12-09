@@ -21,7 +21,7 @@ Website track in `is-stevens-open` (branch `feature/2026-reactivation-pre-app-de
 - Nothing running in code. Waiting on the owner's deploy of `901af6c`.
 
 ## Next steps (ordered)
-1. Owner deploys `901af6c` (`npm run deploy`). Then watch memory and AI logs for ~1 h; compare the peak to 360 MB and the steady level to ~258 MB, and check in the browser that the `?v=` assets get the immutable header.
+1. ~~Owner deploys `901af6c`, watch memory/AI~~ Done 2026-12-09 (deploy 20:48Z, 90 min watch): start 241 MB (was 360.7 MB peak), but steady climb to 292 MB and still rising (old steady ~258–265 MB); 0 R14, 1 restart, 2 AI calls both `ok`. Prod `?v=` assets serve `max-age=31536000, immutable` (unversioned `max-age=0`); `sw.js` passes CSS/JS network-only via `fetch()`, so the HTTP cache applies. Memory climb → item 7 (`MALLOC_ARENA_MAX=2` test) now worth doing (Heroku config: owner).
 2. Optional: a dev-only test that changes an asset and asserts the constants anchor still holds (review minor).
 3. Plan the **AI shadow recorder** (owner chose "right after memory fixes"): Heroku Postgres (approved D12, ADR-0004), one lean table, a retention limit, a simple labeling page; `docs/ai/03-eval-plan.md` §8. Owner adds the add-on when the plan is ready; confirm the current price first.
 4. Feed capture ends ~2026-12-10T00:12Z. Write `docs/ai/06-feed-capture-findings.md`, then decide Task 9b (evening tomorrow call) together with R10.
