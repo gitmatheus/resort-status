@@ -223,13 +223,15 @@ Other licence risks found in the Canada research:
 
 To confirm before writing SUMMARY.md: base elevation (village about 675 m / 2,214 ft), Whistler peak about 2,182 m, Blackcomb peak about 2,284 m, about 8,171 acres, 200+ runs, average snowfall about 11 m / 448 in. Access by Hwy 99 from Vancouver, about 125 km. Do not use these numbers until each one is checked against the source.
 
-## 8. Owner decisions (to be asked one at a time)
+## 8. Owner decisions
 
-1. ~~Epic feed approach~~: resolved 2026-12-09, shared Vail service (§2b).
-2. Commute origin(s) (§4a): Vancouver, Seattle, or both. Seattle adds the border (row 16).
-3. Whistler and Blackcomb shown separately or combined on lifts and terrain.
-4. Domain: `resortstatus.com` only, or also a single-resort domain.
-5. v1 scope: which of rows 3–20 are required for launch (slices 4–6).
-6. Open-Meteo licence (§3): paid plan, switch to ECCC HRDPS via GeoMet, or accept the risk. Affects Stevens and Mt Baker too.
-7. Subreddit: r/Whistler or r/whistlerblackcomb.
-8. Metric default for WB users.
+Answered 2026-12-09 (owner, one at a time):
+
+1. **Epic feed approach:** shared Vail service, honest UA (§2b). Done for Stevens on `fix/vail-page-feed`.
+2. **Commute origin:** **North Vancouver** (Lonsdale Quay 49.3099, -123.0824) → Whistler Village day lots. No border data needed.
+3. **Whistler/Blackcomb:** **combined totals, lifts grouped or tagged by mountain** (feed field `Mountain`; Peak 2 Peak on both).
+4. **Subreddit:** **r/Whistler**, through the existing OAuth client; keyword filtering, since the sub covers the whole town.
+5. **Units:** site-wide, not per resort. First-time default from the **browser locale** (region US/LR/MM → imperial, else metric, none → imperial); `?units=` and the saved choice still win. Apps later use the device measurement setting.
+6. **Launch scope:** **everything perfect and running locally before public**: slices 3, 4 and 5 complete, the validation slice passed; Whistler stays out of the public picker until then.
+7. **7-day forecast source:** **ECCC HRDPS via GeoMet** (open licence, no key), not Open-Meteo.
+8. Still open: domain (`resortstatus.com` only or also a single-resort domain); optional slice 6 items (border waits, BC Hydro, Avalanche Canada, road weather, BC Transit).
