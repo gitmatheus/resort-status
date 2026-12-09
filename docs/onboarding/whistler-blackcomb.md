@@ -212,7 +212,7 @@ Other licence risks found in the Canada research:
 ## 6. Proposed slices (each with plan, tests, review)
 
 1. **Captures + spec:** done (§2a, §4).
-2. **Shared Vail resort-data service (§2b), Stevens first:** in progress on `fix/vail-page-feed` (plan `docs/superpowers/plans/2026-12-09-vail-resort-data-service.md`). Fixes Stevens production and drops the faked `Origin` on lifts and snow report.
+2. **Shared Vail resort-data service (§2b), Stevens first:** done on `fix/vail-page-feed`, commits `5310f86..beac8b9` (local gate passed 2026-12-09; awaiting merge and deploy) (plan `docs/superpowers/plans/2026-12-09-vail-resort-data-service.md`). Fixes Stevens production and drops the faked `Origin` on lifts and snow report. The OpenSnow forecast still fakes `Origin` (follow-up plan).
 3. **WB skeleton:** registries, folder layout, runtime and resort config, SUMMARY/AI_CONTEXT, PWA assets. Lifts and snow report live behind the resort flag.
 4. **Canada weather:** Open-Meteo-only 7-day mode with elevations; ECCC station (Nesters + Callaghan wind) and alerts adapters; `weather-ca` snowfall (ASWS + RDPA).
 5. **DriveBC:** Open511 road status and alerts (provider keys, geometry corridor, advisor wiring), then road cameras.
