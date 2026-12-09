@@ -28,7 +28,7 @@ Website track in `is-stevens-open` (branch `feature/2026-reactivation-pre-app-de
 5. Website bug-fix batch (W3): client stale-cache bug, Q7 hybrid status model, Q8 daily Claude web check, deferred minors (ledger above).
    - **Stevens revisit:** both Epic sources fail in production as of 2026-12-09 (TerrainApi error; snow report "Request Rejected"); the CLOSED override hides it. Move Stevens to the shared Vail resort-data service: page-embedded `FR.*` feeds, honest UA, no faked Origin, name and wait-time normalization, existing lift icons. See `docs/onboarding/whistler-blackcomb.md` §2a–2b.
 6. Whistler Blackcomb onboarding plan: `docs/onboarding/whistler-blackcomb.md` (first non-US resort; shared Vail service, DriveBC, ECCC alerts). Heroku egress test passed 2026-12-09 (both 200); Shared Vail plan written and running on `fix/vail-page-feed` (Tasks 1–2 committed `e144254`, `0e81549`; Task 3 in progress). Whistler doc §3–§8 rewritten with verified Canadian sources and the Stevens data map (2026-12-09).
-7. Optional later: `MALLOC_ARENA_MAX=2` test if the steady climb continues; OpenSnow POST dedupe.
+7. `MALLOC_ARENA_MAX=2` set by me 2026-12-09T23:18:10Z (v326, dyno restart; the feed capture sees a cold cache around then). Baseline: v325 started 241 MB, 292 MB at +90 min, 299 MB at 23:16Z. 2 h watch running → `.capture/malloc-20261209.log`. Still optional: OpenSnow POST dedupe.
 
 ## Waiting on the owner
 - Deploy after step 2: `cd ~/CODE/GIT/is-stevens-open && npm run deploy`.
