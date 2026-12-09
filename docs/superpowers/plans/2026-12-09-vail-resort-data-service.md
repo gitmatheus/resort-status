@@ -241,3 +241,39 @@ Nothing goes to Heroku until the exact branch build has run on localhost.
 - Modify: `resort-status/docs/onboarding/whistler-blackcomb.md` §6, slice 2: mark it done and give the commit range.
 
 - [ ] **Step 1:** Make the edits. Verify that `grep -n "TerrainApi" resort-status/docs/website/02-data-sources.md` mentions TerrainApi only as the retired source.
+
+---
+
+## Execution record (2026-12-09)
+
+Branch `fix/vail-page-feed`, commits `5310f86..beac8b9` (e144254 Task 1, 0e81549 Task 2, 9c9131b Task 3 committed by the owner as "feat: update tests", beac8b9 Task 4); docs `df01e0b`. Build 66/66. Local gate passed (5 resorts, 0 console errors). Heroku egress check: both Stevens pages 200 with the feeds. Final whole-branch review (Opus): ready to merge, 0 Critical, 0 Important.
+
+### Rulings made during execution
+- **R1:** the old Stevens output was snapshotted before the code move, and the equivalence test compares against it (avoids a circular test). Cost if wrong: an intended shape change needs a snapshot update.
+- **R2:** the owner's localhost gate became Task 5; docs moved to Task 6.
+- **R3:** fixtures keep only the FR scripts the tests need; scripts holding a login anti-forgery token, a Google Maps key and an "InCookie" key are excluded (no third-party secrets in git). Cost if wrong: none.
+- **R4:** the extractor requires `{` or `[` right after `=`. Cost if wrong: `FR.X = (\n{` would read as malformed (never seen).
+- **Park:** all minors below; the final reviewer rated none must-fix. Cost if wrong: a small follow-up PR.
+
+### Deferred minors (follow-up candidates)
+- M1 / N4: extract-failure and non-2xx errors lack the content type.
+- M2: `normalizeVailLiftName` folds only the first `" - "` (`vail-terrain.ts:69`).
+- M3: no test that a closed lift with a numeric wait gets `minutes: null`; no -1/NaN/0 cases.
+- M4: the double-space test can pass vacuously.
+- M5: `parseVailTerrainFeed` doesn't check `area.Trails` (callers catch the throw).
+- M6, M7: `normalizeVailLiftName` isn't null-safe; `Name` typed `string` although guards assume null.
+- M8: the Stevens request test doesn't assert the exact UA/Accept/no Referer.
+- M9: a builder throw surfaces a raw TypeError message.
+- M10: no timeout/abort test for the Stevens provider.
+- M11: `parseVailUpdatedText` accepts impossible dates (Feb 31).
+- M12: valid inches with "--" cm nulls the base depth (old behaviour too).
+- M13: tests lack 12 PM / single-digit-day cases; `parseFloat` accepts "12abc".
+- N1: a timeout error reads "This operation was aborted" with no URL (`vail-page-client.ts:11-28`).
+- N2: resort-reported snowfall reaches the AI `<resort_text>` even when stale (`AdvisorContextBuilder.ts:544-562`).
+- N3: the assignment search is not string- or comment-aware (`vail-page-feed.ts:37-45`).
+- N5: all-null `recentSnowfall` yields an empty `<resort_text>{}` block.
+- N6: `no-undef` lint on fetch globals in new files (repo baseline has 290 lint errors).
+- N7: commit 9c9131b's message hides the production change: squash-merge with a descriptive message, or name it in the PR.
+
+### After deploy
+Check `/api/v2/status?resortKey=stevens-pass`: `sourceChecks` stevens-pass `success: true`, `resortSnowReport.isFresh`; Heroku logs free of `Vail page … returned 403`.
