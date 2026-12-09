@@ -156,56 +156,68 @@ Where it lives:
 
 ## 3. Legal and risk flag
 
-> Update 2026-12-09: the owner holds Vail authorization. The page feed and the XML work with an honest UA and no faked `Origin`, so the faked-header risk below goes away once the Stevens Origin header is dropped too. Kill switches are still advised.
+**Resolved 2026-12-09 (owner):** use the shared Vail service with an honest UA and no faked `Origin` (§2b). The owner holds Vail authorization. Kill switches per source are still advised (app slice S1).
 
-`docs/website/09-risks-and-security.md` and `02-data-sources.md` rate `src.vail-terrain` and `src.opensnow` as **Risky**. The reason: both send a faked `Origin: https://www.stevenspass.com` header. WB would add a second faked origin (`https://www.whistlerblackcomb.com`) and a second Vail resort exposed to a takedown.
+Other licence risks found in the Canada research:
+- **Open-Meteo free API is non-commercial** (data CC-BY 4.0; commercial use needs a paid plan). This already applies to Stevens (gap-fill) and Mt Baker (`preferOpenMeteo`), not only WB. Owner decision §8.
+- **DriveBC** webcams list and road-weather JSON are undocumented site APIs; Open511 events and the HighwayCams CSV are the official, OGL-BC ones. Proxy cam images with a short cache and credit "DriveBC / BC MoTI".
+- **BC Hydro** outage JSON and **Avalanche Canada** API: terms not confirmed.
 
-Options for the owner:
-1. Reuse the pattern behind kill switches (`src.vail-terrain`, `src.vail-snow-report`, `src.opensnow`), scoped per resort.
-2. Ask Vail for permission or a licensed feed first.
-3. Launch WB without the Epic feeds: DriveBC, Environment Canada and Open-Meteo only, with lifts as a link.
+## 4. Data sources per domain (verified 2026-12-09)
 
-The kill switches are not built yet. They are app slice S1 (`/api/v3`).
+"Verified" = a real request from the local machine around 22:00 UTC, no keys or sign-ups. Research notes (gitignored): `.capture/wb-20261209/canada-sources.md` (Canadian sources) and `stevens-data-map.md` (how every Stevens domain works, with file:line). Paths in "Stevens today" are under `is-stevens-open/src/`.
 
-## 4. Data sources per domain
+| # | Domain | Stevens today | WB source | Endpoint | Licence / auth | Status | New work |
+|---|---|---|---|---|---|---|---|
+| 1 | Lifts, trails, status | Vail TerrainApi POST, failing (§2a) | Vail page `FR.TerrainStatusFeed` + `ls/lifts.aspx` XML | `terrain-and-lift-status.aspx` | Vail authorization; honest UA | 200 | Shared Vail service (slice 2, in progress) |
+| 2 | Snow report (depth, 24/48 h, overnight) | Vail WeatherApi, "Request Rejected" | Page `FR.snowReportData` | `snow-and-weather-report.aspx` | same | 200 | Shared Vail service |
+| 3 | Current observation | NWS station STS54 (`fetchers/forecast/noaa/noaa.ts:449-660`) | ECCC SWOB realtime, **Whistler-Nesters** (MSC 1100875, village, 659 m, 1-min). Wind from **Callaghan Valley** 1101300 (884 m) | `api.weather.gc.ca/collections/swob-realtime/items?f=json&limit=1&sortby=-date_tm-value&msc_id-value=1100875` | ECCC End-use Licence 2.1.1; none | 200 (2.5 °C) | New station adapter. Nesters has **no wind sensor** and `snw_dpth` = -1 sentinel. ECCC has **no live alpine station** (Roundhouse 1108906 is manual, daily, 1–3 days late) |
+| 4 | Today at a glance (base/mid/peak) | OpenSnow POST with faked Origin (`fetchers/forecast/opensnow/snow-forecast.ts`) | Vail page `forecasts[0]` RWDI alpine 1850 m + `forecasts[1]` ECCC village (§2b); Open-Meteo for 3 elevations | see rows 5–6 | — | 200 | Per §2b weather table |
+| 5 | Village forecast text | — | ECCC city page **bc-86** (Whistler): periods, 24 hourly, embedded warnings | `api.weather.gc.ca/collections/citypageweather-realtime/items/bc-86?f=json` | ECCC; none | 200, ~4×/day | Adapter (optional if the Vail page ECCC block suffices) |
+| 6 | 7-day elevation grid | NWS gridpoints + Open-Meteo gap-fill. **Returns null if NWS fails** (`services/elevation-forecast/service.ts:91`); OM call sends no `elevation` | **Open-Meteo `gem_seamless`** (HRDPS 2.5 km here) with `elevation=` at village 675 / mid 1850 / peak 2200 m | `api.open-meteo.com/v1/forecast?latitude=50.06&longitude=-122.95&elevation=1850&hourly=temperature_2m,snowfall,precipitation,wind_speed_10m&models=gem_seamless&timezone=America/Vancouver` | CC-BY 4.0; **free tier non-commercial** | 200, 48 h, 0 nulls | Open-Meteo-only mode + `elevation` param. `freezing_level_height` is null on GEM: take freezing level from the Vail RWDI forecast |
+| 7 | Weather alerts | NWS `alerts/active?point=` (`fetchers/forecast/nws/nws-alerts.ts:209`) | ECCC GeoMet alerts by bbox; keep `feature_name_en` "Whistler" and "Sea to Sky - Squamish to Whistler"; "Howe Sound" for the drive | `api.weather.gc.ca/collections/weather-alerts/items?f=json&bbox=-123.3,49.6,-122.6,50.4` | ECCC; none | 200 (3 yellow rainfall warnings live) | Adapter → `WeatherAlert` |
+| 8 | Recent snowfall, 72 h | NOHRSC CONUS GeoTIFF | **NOHRSC unusable** (masked north of the border). Primary: resort report (row 2). Context: BC RFC ASWS snow pillows **Callaghan Creek 3A20P** (~1,500 m) and Squamish River Upper 3A25P (depth delta); ECCC RDPA 24 h precipitation (GeoMet WMS `RDPA.24F_PR`, water not snow) | `www.env.gov.bc.ca/wsd/data_searches/snow/asws/data/{SD,SW,PC,TA}.csv` | OGL-BC; ECCC; none | 200 (Callaghan 28 cm; RDPA 13.9 mm) | Implement the `weather-ca` slot (type + map entry + fetcher; `core/resorts/snowfall/types.ts:67-80`). CSV latest hour is often blank: take the last non-empty cell |
+| 9 | Observed snowfall intervals | SNOTEL 791 → WRH/Synoptic STS48 | ASWS hourly depth (pillows, off-mountain). Synoptic needs a token (401), nothing beyond ECCC | as row 8 | — | — | Optional; existing fallback derives intervals from the forecast |
+| 10 | Road status | WSDOT pass 10, E/W directions | **DriveBC Open511**, Hwy 99. Closure = `roads[].state == "CLOSED"` | `api.open511.gov.bc.ca/events?format=json&road_name=Highway%2099&status=ACTIVE&limit=500` | OGL-BC + BC API Terms; none | 200 (8 events) | New provider key (`core/resorts/road/types.ts:16` allows only `wsdot`). No pass object; Hwy 99 runs N/S |
+| 11 | Road alerts | WSDOT `SearchAlertsAsJson`, US 2 MP 50–70 | Same Open511 events. Filter `road_name`, then geometry client-side (bbox misses LineStrings). Scope Horseshoe Bay → Whistler; drop Duffey Lake / north of Pemberton | as row 10 | as row 10 | 200 | Fetcher + normalizer; source union `core/road-alerts/types.ts:7-9`; corridor matcher needs a geometry/road-name mode (no mileposts) |
+| 12 | Road weather | WSDOT pass temperature | DriveBC stations Brandywine 11091, Tantalus 11092, Eagle Ridge 11191 (air, pavement temp, grip) | `www.drivebc.ca/api/weather/current/` | undocumented | 200 | Optional |
+| 13 | Road cameras | WSDOT ids 8062, 8063, 9437, 9145 (+9380, 9052) | DriveBC: 522/519/528 Whistler Village Gate, 832 Lake Placid, 693 Brew Creek, 692 Daisy Lake, 1062 Squamish, 765 Lions Bay, 1070 Horseshoe Bay (full list in notes) | `www.drivebc.ca/images/{id}.jpg`; list: OGL-BC HighwayCams CSV | OGL-BC | 200 jpeg | Implement `drivebc` provider (returns 501 today, `fetchers/road/cameras/road-cameras.ts:38-69`) |
+| 14 | Resort webcams | Brownrice, 5 ids | Brownrice, 8 ids (§2a) | — | — | ids seen | Config. Brownrice `SERVER_NAME` is one global constant: check WB's streamer |
+| 15 | Commute | Google Routes Monroe ↔ Stevens; WSDOT TravelTimes fallback | Google Routes only (§4a) | `routes.googleapis.com` | our key | not called | Config; leave WSDOT travel-time ids unset |
+| 16 | Border waits (new) | — | CBSA CSV (Canada-bound) + CBP API (US-bound) | `cbsa-asfc.gc.ca/bwt-taf/bwt-eng.csv` (`;;` delimiter); `bwt.cbp.gov/api/waittimes` | OGL-Canada; US gov; none | 200 both | Only if a Seattle origin is chosen. WSDOT border API needs a key (401) |
+| 17 | Power | Chelan PUD ArcGIS, 5 mi, 50 customers | BC Hydro outage JSON; filter bbox 50.05–50.20 N, -123.05 to -122.85 | `www.bchydro.com/power-outages/app/outages-map-data.json` | no licence found | 200 (no Whistler outage at test) | Optional; omit for v1 (fails open) |
+| 18 | Avalanche (new, context) | — | Avalanche Canada point forecast (danger by alp/tln/btl) | `api.avalanche.ca/forecasts/en/products/point?lat=50.11&long=-122.95` | terms unchecked | 200 | Optional. Backcountry only, never resort terrain |
+| 19 | Community | r/StevensPass via Reddit OAuth, flair strategy | r/Whistler (or r/whistlerblackcomb, §8) | OAuth client already in app | Reddit terms | unauthenticated 403 (expected; app uses OAuth) | Config; `keywords` strategy if flairs don't help |
+| 20 | Transit, parking (new, optional) | — | BC Transit Whistler GTFS + RT (operatorId 44). RMOW has no live parking feed | `bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=44` | BC Transit open data terms | 200 | Optional; parking = static link |
 
-| Domain | Today (WA) | WB plan | New work |
-|---|---|---|---|
-| Lifts / trails / operating status | Vail TerrainApi (Stevens), **failing since at least 2026-12-09** (§2a) | Lifts: `secure.whistlerblackcomb.com/ls/lifts.aspx` XML (29 lifts). Trails, grooming, hours and waits: page `FR.TerrainStatusFeed`. Honest UA | New shared "Epic page feed" parser (Stevens uses it too); Whistler XML parser | Make `ResortId` and `Origin` config values rather than Stevens constants (`src/resorts/stevens/providers/resort-status.ts:23-25,184-185`); per-mountain grouping (optional) |
-| Snow report (depths) | Vail WeatherApi `/stevenspass`, **"Request Rejected" in production** (§2a) | Page `FR.snowReportData` (snow-and-weather-report.aspx), honest UA | Same shared parser; Stevens switches too |
-| Forecast by elevation (AM/PM/Night grid) | OpenSnow via `cache.snow.com` | Whistler's site doesn't use OpenSnow (`OpenSnowLocationId` 0). The OpenSnow POST takes any lat/lon, but extending it means more Origin spoofing; Open-Meteo (multi-elevation) is the clean path | WB coordinates and elevations; `Origin` (see §3) |
-| 7-day elevation forecast | NOAA gridpoints (US only) + Open-Meteo gap-fill | **Open-Meteo only** (`src/fetchers/forecast/meteo/open-meteo-elevation.ts`) | Make Open-Meteo a primary source, not only gap-fill |
-| Current weather station | NOAA station (US only) | Environment and Climate Change Canada (ECCC) observations (MSC GeoMet / `api.weather.gc.ca`), or a station on the mountain | New `WeatherStationProvider` adapter. Verify which stations exist at Roundhouse / Pig Alley |
-| Weather alerts | NWS alerts (US only) | ECCC alerts (CAP / GeoMet) | New alerts fetcher and normalizer to `WeatherAlert` |
-| Recent snowfall (72 h analysis) | NOHRSC GeoTIFF | **Verify** whether NOHRSC covers 50.1°N; otherwise implement `weather-ca` (placeholder returns null today, `src/fetchers/snowfall/recent-snowfall.ts:26`) | Coverage check first |
-| Observed snowfall intervals | NWS WRH / Synoptic | Synoptic may carry BC stations (verify); else none | Optional for v1 |
-| Road conditions | WSDOT mountain pass | **DriveBC** for Hwy 99 (Sea-to-Sky); Open511 events API `api.open511.gov.bc.ca/events` (official, open data) | New road-conditions provider. Hwy 99 is a highway, not a pass, so "pass open/closed" becomes "Hwy 99 events and closures" |
-| Road alerts / closures | WSDOT `SearchAlertsAsJson` | DriveBC Open511 events, filtered to Hwy 99 (Horseshoe Bay → Whistler) | New fetcher under `src/fetchers/road-alerts/drivebc/` + normalizer to `NormalizedRoadAlert`; `alert-config.ts` by route and area/keywords instead of mileposts |
-| Road cameras | WSDOT cameras | DriveBC highway cams (`drivebc` provider key is scaffolded and returns 501, `src/fetchers/road/cameras/road-cameras.ts:38-69`) | Implement the `drivebc` road-camera provider |
-| Resort webcams | Brownrice / Verkada | **Brownrice**, 8 ids (§2a) | Config only: `cameras/camera-map.ts` |
-| Power | Chelan PUD / PSE | BC Hydro outage data (verify a public JSON feed) | New power provider, or omit (the system fails open) |
-| Community | Reddit | r/Whistler (verify flair usage) | Config only |
-| Commute | Google + WSDOT travel times | Google only (WSDOT travel times don't apply) | Origin city choice; **border crossing** for WA riders |
+## 4a. Commute endpoints (Google Routes)
 
-**Verify items** are marked "verify": confirm each before relying on it.
+- Destination: Whistler Village day lots 50.1150, -122.9490 (Creekside 50.0983, -122.9455).
+- Origin candidates (owner picks, §8): Vancouver downtown 49.2888, -123.1111; North Vancouver (Lonsdale Quay) 49.3099, -123.0824; Horseshoe Bay 49.3740, -123.2713; Squamish 49.7016, -123.1558; YVR 49.1967, -123.1815; Seattle 47.6062, -122.3321 (crosses at Peace Arch 49.0022, -122.7570).
+- Config also needs address strings: the request prefers `address` over lat/lon (`core/commute.ts:539-548`). Usual minutes and distance: measure, don't guess. Request sends no `departureTime` or `trafficModel` (live traffic via `TRAFFIC_AWARE`). Direction flips at 13:00 local; internal names EASTBOUND/WESTBOUND just mean "to resort"/"from resort".
+- UI hardcodes Stevens Maps-link fallback addresses (`helpers/ui-tiles/road-details.ts:225-226`) and "Monroe" (`helpers/ui-tiles/commute.ts:258`).
 
 ## 5. Code changes beyond config
 
-- **Time zone:** `America/Vancouver`. It has the same offset and DST rules as `America/Los_Angeles`, which is hardcoded in about 38 places. So it works, but the resort config should still say `America/Vancouver`.
-- **Units:** WB reports in metric. The app normalizes to `ResortSnowDepth` (inches and cm), so the display needs no change. Elevations in config stay in feet.
-- **US-only assumptions:** the advisor, resolver and UI copy assume "pass" (WSDOT) wording and US agencies. Audit the road tile and the advisor `roadClosed` logic so they read DriveBC events. The pass-status concept doesn't exist on Hwy 99.
-- **AI:** the advisor needs `SUMMARY.md`, `AI_CONTEXT.md` and `ai-boundary-config.ts`, written from official WB and BC government pages only. Road wording such as "Hwy 99" and "Sea-to-Sky" must pass the number check (`NUMBER_IN_PROSE` exempts US-2 and I-90 style names; add `Hwy 99`).
-- **Data-source docs:** add the new rows to `docs/website/02-data-sources.md` with legal tier and kill-switch id.
+- **Registries:** `ResortKey`/`ALL_RESORT_KEYS` (`core/resorts/types/*.ts`), `RESORT_WEB_APP_DIRS` (`core/server.ts:408-414`), resort-status, snow-report and camera maps, road-alert registry, env `ALLOWED_RESORT_KEYS`.
+- **Time zone:** config says `America/Vancouver` (same offset and DST as Los Angeles). About 15 call sites hardcode `America/Los_Angeles` or a literal "PT" outside config (list in `stevens-data-map.md` §15). Numbers stay right; labels should become resort-aware.
+- **Forecast:** Open-Meteo-only mode (row 6). Today the service returns null when NWS fails.
+- **Roads:** road status assumes E/W directions and the substrings "chains required" and "traction tires" (`services/road/service.ts:44-46`). Map BC wording (DriveBC event types, `roads[].state`). The pass-status concept becomes "Hwy 99 events and closures".
+- **AI:** `SUMMARY.md`, `AI_CONTEXT.md`, `ai-boundary-config.ts` from official WB and BC pages only. Rewrite the "single road US-2" quirk for Hwy 99. Add `BC` to `ROAD_NAME_PATTERN` (`services/ai-summary/sanitizer/rules/numeric-scrub.ts:6-8`); add drivebc, eccc, bc hydro, avalanche canada to the provider-name scrub. The advisor input is literally named `wsdot` (`ai-summary-prompt.ts`): reuse, rename later.
+- **Stevens-named plumbing:** `stevensPassCamerasOnline` (`helpers/ui-helper.ts:710`), `TIMEOUT_STEVENS_*`, the NWS `noaaMapClickUrl` default (needs an ECCC link for WB).
+- **Scheduling:** retune windows; night skiing off (`isNightSkiLikely` false).
+- **Units:** data stays imperial internally; check whether WB should default to metric.
+- **Data-source docs:** add rows to `docs/website/02-data-sources.md` with legal tier and kill-switch id.
 
 ## 6. Proposed slices (each with plan, tests, review)
 
-1. **Captures + spec** (owner + me): DevTools captures from §2, the source verification list in §4, and the owner decisions in §8.
-2. **Shared Vail resort-data service (§2b), Stevens first:** build the page client, parser and normalizers, then switch Stevens lifts, snow report and forecast to it. That fixes production and removes the faked `Origin`. Compare outputs to today's contracts on fixtures.
-3. **WB skeleton:** `ResortKey`, folder layout, runtime config, resort config, SUMMARY/AI_CONTEXT, PWA assets. Lifts, snow report and OpenSnow forecast go live behind the resort flag.
-4. **Canada weather:** Open-Meteo as the primary 7-day source, ECCC station and alerts adapters.
-5. **DriveBC:** road events and alerts (fetcher, normalizer, corridor config, advisor wiring), then road cameras.
-6. **Optional:** BC Hydro power, `weather-ca` snowfall, a resort webcam adapter.
-7. **Validation:** the playbook checks (`type-check`, `build:light`, `npm test`), a local run with the resort switch, every tile checked, and 1 week in shadow mode before WB AI verdicts are shown.
+1. **Captures + spec:** done (§2a, §4).
+2. **Shared Vail resort-data service (§2b), Stevens first:** in progress on `fix/vail-page-feed` (plan `docs/superpowers/plans/2026-12-09-vail-resort-data-service.md`). Fixes Stevens production and drops the faked `Origin` on lifts and snow report.
+3. **WB skeleton:** registries, folder layout, runtime and resort config, SUMMARY/AI_CONTEXT, PWA assets. Lifts and snow report live behind the resort flag.
+4. **Canada weather:** Open-Meteo-only 7-day mode with elevations; ECCC station (Nesters + Callaghan wind) and alerts adapters; `weather-ca` snowfall (ASWS + RDPA).
+5. **DriveBC:** Open511 road status and alerts (provider keys, geometry corridor, advisor wiring), then road cameras.
+6. **Optional:** border waits, BC Hydro, Avalanche Canada, road weather, BC Transit.
+7. **Validation:** playbook checks (`type-check`, `build:light`, `npm test`), local run with the resort switch, every tile checked, then 1 week in shadow mode before WB AI verdicts are shown.
 
 ## 7. Known facts to verify on official pages (for SUMMARY.md)
 
@@ -213,8 +225,11 @@ To confirm before writing SUMMARY.md: base elevation (village about 675 m / 2,21
 
 ## 8. Owner decisions (to be asked one at a time)
 
-1. The Epic feed approach (§3).
-2. The commute origin: Vancouver, Seattle, or both. From Seattle the trip includes a border crossing.
-3. Whether to show Whistler and Blackcomb separately or combined on lifts and terrain.
+1. ~~Epic feed approach~~: resolved 2026-12-09, shared Vail service (§2b).
+2. Commute origin(s) (§4a): Vancouver, Seattle, or both. Seattle adds the border (row 16).
+3. Whistler and Blackcomb shown separately or combined on lifts and terrain.
 4. Domain: `resortstatus.com` only, or also a single-resort domain.
-5. v1 scope: which Canada sources are required for launch, and which can come later (§6, slice 6).
+5. v1 scope: which of rows 3–20 are required for launch (slices 4–6).
+6. Open-Meteo licence (§3): paid plan, switch to ECCC HRDPS via GeoMet, or accept the risk. Affects Stevens and Mt Baker too.
+7. Subreddit: r/Whistler or r/whistlerblackcomb.
+8. Metric default for WB users.

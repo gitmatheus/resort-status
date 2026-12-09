@@ -27,7 +27,7 @@ Website track in `is-stevens-open` (branch `feature/2026-reactivation-pre-app-de
 4. Feed capture ends ~2026-12-10T00:12Z. Write `docs/ai/06-feed-capture-findings.md`, then decide Task 9b (evening tomorrow call) together with R10.
 5. Website bug-fix batch (W3): client stale-cache bug, Q7 hybrid status model, Q8 daily Claude web check, deferred minors (ledger above).
    - **Stevens revisit:** both Epic sources fail in production as of 2026-12-09 (TerrainApi error; snow report "Request Rejected"); the CLOSED override hides it. Move Stevens to the shared Vail resort-data service: page-embedded `FR.*` feeds, honest UA, no faked Origin, name and wait-time normalization, existing lift icons. See `docs/onboarding/whistler-blackcomb.md` §2a–2b.
-6. Whistler Blackcomb onboarding plan: `docs/onboarding/whistler-blackcomb.md` (first non-US resort; shared Vail service, DriveBC, ECCC alerts). Heroku egress test passed 2026-12-09 (both 200); next: write the shared Vail service plan (Stevens first).
+6. Whistler Blackcomb onboarding plan: `docs/onboarding/whistler-blackcomb.md` (first non-US resort; shared Vail service, DriveBC, ECCC alerts). Heroku egress test passed 2026-12-09 (both 200); Shared Vail plan written and running on `fix/vail-page-feed` (Tasks 1–2 committed `e144254`, `0e81549`; Task 3 in progress). Whistler doc §3–§8 rewritten with verified Canadian sources and the Stevens data map (2026-12-09).
 7. Optional later: `MALLOC_ARENA_MAX=2` test if the steady climb continues; OpenSnow POST dedupe.
 
 ## Waiting on the owner
@@ -39,6 +39,7 @@ Website track in `is-stevens-open` (branch `feature/2026-reactivation-pre-app-de
 - The steady memory creep (~222→265 MB) is not a JS leak (live heap flat). The cause outside the heap is unverified on Linux.
 - Every restart costs 2 AI calls: the failure memo and the last good verdicts are in memory only (the recorder/DB fixes this).
 - Only White Pass is operating, so live AI evidence is thin (4 calls).
+- Mt Baker recent snowfall: the WRH/Synoptic primary (station MTB42) returns HTTP 401 in prod and locally (seen 2026-12-09 22:20Z); SNOTEL fallback serves. Pre-existing, not the Vail branch. Stevens uses WRH only as its fallback. Investigate later (token comes from weather.gov `apiKey.js`; do not evade).
 - The Task 5 SW analysis says the 4 assets are network-only in `public/sw.js`; confirm in the browser after deploy.
 
 ## Resume instructions
