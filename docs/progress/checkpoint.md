@@ -25,8 +25,10 @@ Website track in `is-stevens-open` (branch `feature/2026-reactivation-pre-app-de
 2. Optional: a dev-only test that changes an asset and asserts the constants anchor still holds (review minor).
 3. Plan the **AI shadow recorder** (owner chose "right after memory fixes"): Heroku Postgres (approved D12, ADR-0004), one lean table, a retention limit, a simple labeling page; `docs/ai/03-eval-plan.md` §8. Owner adds the add-on when the plan is ready; confirm the current price first.
 4. Feed capture ends ~2026-12-10T00:12Z. Write `docs/ai/06-feed-capture-findings.md`, then decide Task 9b (evening tomorrow call) together with R10.
-5. Website bug-fix batch (W3): client stale-cache bug, Q7 hybrid status model, Q8 daily Claude web check, Stevens scraper error, deferred minors (ledger above).
-6. Optional later: `MALLOC_ARENA_MAX=2` test if the steady climb continues; OpenSnow POST dedupe.
+5. Website bug-fix batch (W3): client stale-cache bug, Q7 hybrid status model, Q8 daily Claude web check, deferred minors (ledger above).
+   - **Stevens revisit:** both Epic sources fail in production as of 2026-12-09 (TerrainApi error; snow report "Request Rejected"); the CLOSED override hides it. Move Stevens to the shared Vail resort-data service: page-embedded `FR.*` feeds, honest UA, no faked Origin, name and wait-time normalization, existing lift icons. See `docs/onboarding/whistler-blackcomb.md` §2a–2b.
+6. Whistler Blackcomb onboarding plan: `docs/onboarding/whistler-blackcomb.md` (first non-US resort; shared Vail service, DriveBC, ECCC alerts). Heroku egress test passed 2026-12-09 (both 200); next: write the shared Vail service plan (Stevens first).
+7. Optional later: `MALLOC_ARENA_MAX=2` test if the steady climb continues; OpenSnow POST dedupe.
 
 ## Waiting on the owner
 - Deploy after step 2: `cd ~/CODE/GIT/is-stevens-open && npm run deploy`.
