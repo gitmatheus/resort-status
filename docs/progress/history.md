@@ -1,0 +1,1 @@
+- 2026-12-09 12:30 — AI fixes + review fixes live (v323/v324, AI out of shadow); perf plan tasks 1-4 committed (9eb33c8..76804a3), task 5 in review round 2; recorder next (see checkpoint)
