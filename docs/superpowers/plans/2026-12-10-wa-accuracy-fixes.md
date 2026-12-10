@@ -1,5 +1,7 @@
 # WA accuracy fixes (Plan A) Implementation Plan
 
+> **Status 2026-12-10 (Plan A): NOT STARTED.** Runs after Plan B. First re-run the preflight against the post-B tip (Rulings A11, A12: Task 11 drops Settings `aria-expanded`; Task 6 report-age rule rebases onto Plan C's `roadSource`). Batched: A1 = Tasks 1-3, A2 = 4-6, A3 = 7-10, A4 = 11-12, then Task 13 gate. Ledger: `is-stevens-open/.superpowers/sdd/2026-12-10-wa-accuracy-fixes/progress.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Fix every finding in the WA validation report (5 Critical, 10 Important, 14 Minor) and the binding Plan A addenda, for Stevens, Crystal, Summit, White Pass and Mt Baker. Replace the scraped Synoptic token with an env token.
