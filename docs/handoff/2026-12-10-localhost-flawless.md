@@ -91,11 +91,8 @@ Batch maps:
 ## Next step (exact)
 State at handoff: **batch C1 (Plan C Tasks 1–4) is implemented but UNCOMMITTED** in is-stevens-open. 27 files: `src/fetchers/road/conditions/drivebc/*`, `tests/fetchers/drivebc-*.test.ts`, `tests/fixtures/drivebc/*`, WA road golden, config and types. The new files are intent-to-add (`git add -N`).
 
-1. Read `.superpowers/sdd/2026-12-10-whistler-slice5-drivebc/batch-c1-review.md`.
-   - If it is missing, the review didn't finish. Regenerate the package with `git diff -U10 284f273` and dispatch one Sonnet reviewer with the task 1–4 briefs, `batch-c1-report.md` and the package.
-2. Dispatch one fix round (Sonnet implementer, the briefs plus the review file) covering:
-   - every Critical and Important finding;
-   - **Ruling C7**: drop an "Other Roads" event whose only highway mention is "Highway N underpass/overpass". Example: RIDE-105243, Cypress Bowl Road under Hwy 1. Update `tests/fetchers/drivebc-corridor.test.ts`. The live `open511-bbox.json` contains 105243, so the test should drop it again.
+1. The C1 review is DONE: `.superpowers/sdd/2026-12-10-whistler-slice5-drivebc/batch-c1-review.md` (2 Critical, 5 Important, 9 Minor). The controller's rulings for every finding are in that folder's `progress.md` (C-1, C-2/C7, I-1/C8, I-2, I-3, I-4/C9, I-5, minors, C10 offset). Don't re-decide them.
+2. Dispatch ONE fix round: a Sonnet implementer given briefs 1–4, `batch-c1-review.md` and the ruling lines from `progress.md`. Then one scoped Sonnet re-review of only the fix diff.
 3. Verify: `npm run build` exit 0, lint at 307. Commit C1 with one message covering Tasks 1–4 and the live-fixture capture.
 4. Extract briefs for C2: they are already at `.superpowers/sdd/2026-12-10-whistler-slice5-drivebc/task-5..13-brief.md`. Context: `global-and-context.md`, `preflight.md`, `progress.md`.
 
