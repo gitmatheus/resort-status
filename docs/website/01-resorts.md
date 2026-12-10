@@ -147,6 +147,28 @@ Paths are relative to `is-stevens-open`. "RC" = `src/resorts/<dir>/config/runtim
 | Ops notice | Static HTML notice: Baker publishes no trail or grooming status | CFG :74-75 |
 | Theme | header #182032 to #1a1a1a; accent #99cccc; text #182032; status-open #1e2a40 | `mt-baker/style/theme.scss:4-18` |
 
+## Whistler Blackcomb (`whistler-blackcomb`) — hidden in prod
+
+Branch `fix/vail-page-feed`, slice 3 (skeleton). Not launched: listed in `UNLAUNCHED_RESORT_KEYS`, so it is served only when `ALLOWED_RESORT_KEYS` names it explicitly. Full onboarding record: `docs/onboarding/whistler-blackcomb.md`.
+
+| Field | Value | Evidence |
+|---|---|---|
+| name / shortName | Whistler Blackcomb / Whistler Blackcomb | `whistler-blackcomb/config/resort-config.ts:19-20` |
+| PWA appName / subtitle | "Whistler Blackcomb Info" / "Coast Mountains of British Columbia" | `whistler-blackcomb/assets/config.ts:11, 25` |
+| Timezone | `America/Vancouver` (the only non-LA resort) | `resort-config.ts:21` |
+| Elevations ft (base/mid/peak) | 2214 / 6070 / 7497 (village / Roundhouse / highest lift) | `config/runtime-config.ts:5-7, 53-70` |
+| Forecast points | village 50.115, -122.949; mid/peak 50.06, -122.95 (refined in slice 4) | RC :14-32 |
+| Resort status + snow source | Vail page feed (`FR.TerrainStatusFeed`, `FR.snowReportData`), resortId 19, whistlerblackcomb.com lift and snow pages | `providers/vail-source.ts:4-10` |
+| Forecast / weather / alerts | none yet: `unavailable` providers, no request (ECCC in slice 4) | `providers/index.ts:12-30` |
+| Road | `drivebc` stub, status "Unavailable" + "View on DriveBC" (Open511 in slice 5) | `road/road-config.ts:4-7` |
+| Resort webcams | Brownrice x8: Roundhouse, Whistler Peak, Blackcomb, Snow Stake, 7th Heaven, Fitzsimmons, Village, Creekside | `cameras/camera-map.ts:3-12` |
+| Power | none | `providers/index.ts:17` |
+| Hours | 08:30-16:00, no night skiing (`noNightSkiWindow`) | `scheduling/scheduling-config.ts:7-17` |
+| Commute | North Vancouver → village, usual 98 min / 75 mi (measured) | RC :73-74; `resort-config.ts:45-46` |
+| Subreddit | r/Whistler (OAuth) | `reddit/reddit-config.ts:11-14` |
+| Weather link label | "Environment Canada forecast" (WA default "NOAA forecast") | `resort-config.ts:30`; `src/core/resorts/ui/resort-ui-config.ts:125` |
+| Units | site default from browser locale (en-CA → °C/cm) | `src/helpers/unit-preference.ts` |
+
 ## Cross-resort quick matrix
 
 | Resort | Status source | Pass ID | Webcams | Power | Night | Peak start |
@@ -156,6 +178,7 @@ Paths are relative to `is-stevens-open`. "RC" = `src/resorts/<dir>/config/runtim
 | Summit | reportpal JSON | 11 | YouTube 7 | PSE | yes | 08:00 |
 | White Pass | HTML scrape | 12 | Brownrice 6 | none | no | 07:30 (unused) |
 | Mt Baker | HTML scrape | none | none | none | no | 07:00 (unused) |
+| Whistler (hidden) | Vail page feed | DriveBC (stub) | Brownrice 8 | none | no | default |
 
 ## Overrides
 
