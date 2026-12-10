@@ -84,6 +84,18 @@ Recent-snow chain (primary, then fallback; `src/fetchers/snowfall/recent-snowfal
 
 AI flags: `AI_SUMMARY_ENABLED` (default false) and `AI_SUMMARY_SHADOW_MODE` (default **true**: the API is called and logged but not shown) (`src/core/config.ts:1183-1189`).
 
+### Roads and cameras (DriveBC, Whistler Blackcomb)
+
+| # | Source | Endpoint | Auth | Method | Consumer | TTL / cadence | Fallback | Frag. | Legal tier | Kill switch |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 29 | DriveBC Open511 events (road status and alerts) | GET `api.open511.gov.bc.ca/events?format=json&status=ACTIVE&bbox=...` (corridor North Vancouver to Whistler; Hwy 99 and the Hwy 1 stretch to Horseshoe Bay, filtered by geometry and wording client-side) | none; honest UA `resortstatus/1.0 (+https://resortstatus.com)` | Official open data, documented JSON | `src/fetchers/road/conditions/drivebc/` (Whistler only; `roadProviderKey` `drivebc`) | Client cache 2 min fresh (`DRIVEBC_EVENTS_FRESH_TTL_MS`), last good served stale up to 40 min on failure (`DRIVEBC_EVENTS_STALE_TTL_MS`); single-flight; back-off `DRIVEBC_ERROR_BACKOFF_MS` (5xx/timeout) and `DRIVEBC_RATE_LIMIT_BACKOFF_MS` (429); then the shared road cache TTL | Failure gives road status "Error" ("DriveBC Open511 request failed") and the advisor says "Road status is missing"; a dead feed shows after the next road refresh (road cache 5 min peak, 20 min active, 12 h quiet) | L | Official-public (OGL-BC) | `DRIVEBC_ENABLED` (code default on; exists today, unlike most IDs here) |
+| 30 | DriveBC camera images (6 cameras, static metadata, image proxy) | GET `www.drivebc.ca/images/{id}.jpg` through the server image proxy (numeric id whitelist, redirects not followed, `Expires` freshness) | none; honest UA | Image fetch | `src/fetchers/road/cameras/drivebc/drivebc-road-cameras.ts` | Image cache 60 s fresh, 5 min stale-serve, single-flight; image older than 60 min shown STALE (`DRIVEBC_CAMERAS_STALE_MS`); HEAD health probe every 10 min (`DRIVEBC_CAMERAS_HEALTH_INTERVAL_MS`), skipped during the Open511 429 back-off | Stale or offline per camera; section hidden when disabled | M | Official-public with the OGL-BC dataset. **Image terms [I]:** whether OGL-BC covers the JPEGs themselves is unconfirmed; cameras ship enabled | `DRIVEBC_CAMERAS_ENABLED` (code default on; exists today) |
+
+Attribution shown with this data (copied from the code, `src/resorts/whistler-blackcomb/config/resort-config.ts` `roadDataAttribution` and `drivebc-road-cameras.ts` `ATTRIBUTION_TEXT`; licence link `DRIVEBC_OGL_LICENCE_URL` = `https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc`):
+- Road modal: "Road events: DriveBC / BC Ministry of Transportation and Transit. Contains information licensed under the Open Government Licence – British Columbia." with links to DriveBC (`https://www.drivebc.ca/`) and "Open Government Licence – BC".
+- Road camera grid: "Cameras: DriveBC / BC Ministry of Transportation and Transit. Contains information licensed under the Open Government Licence – British Columbia." with the same two links.
+- The site footer line is owned by Plan B, not this doc.
+
 ## Scheduler details
 
 | Job | When | Code |
@@ -120,9 +132,9 @@ Operating windows (used for status evaluation, not polling): see 01 per resort. 
 |---|---|---|---|
 | `section.status-hero` (never killable; degrades to UNKNOWN) | `status`, `messages`, `resortSeasonStatus`, `resortOperatingStatus*` | #1/#3/#4/#5/#6 + #7 | `public/app.js`; `src/helpers/ui-status/` |
 | `section.lifts` | `sourceChecks[].liftNamesByStatus`, `operationsData` | #1, #3, #4, #5, #6 | `src/helpers/ui-tiles/lifts.ts`, `operations.ts`, `at-glance-lifts.ts` |
-| `section.road` | `sourceChecks[road]` (eastbound/westbound) | #7. Baker has no pass, so alerts only. | `ui-tiles/road-details.ts` |
-| `section.road-alerts` | `roadAlertAssessment` | #8 | `src/helpers/ui-road/road-alert-helpers.ts` |
-| `section.road-cameras` | `GET /api/v2/road-cameras` + image proxy | #9, #10 | `ui-tiles/cameras.ts` |
+| `section.road` | `sourceChecks[road]` (eastbound/westbound) | #7 (WA), #29 (Whistler). Baker has no pass, so alerts only. | `ui-tiles/road-details.ts` |
+| `section.road-alerts` | `roadAlertAssessment` | #8, #29 | `src/helpers/ui-road/road-alert-helpers.ts` |
+| `section.road-cameras` | `GET /api/v2/road-cameras` + image proxy | #9, #10, #30 | `ui-tiles/cameras.ts` |
 | `section.webcams` | `webcamHealth`, `window.RESORT_CAMERAS` | #22, #23, #24 | `ui-tiles/cameras.ts` |
 | `section.weather-now` | `weatherStation` | #13 | `ui-tiles/at-glance-weather.ts`, `forecast-detail.ts` |
 | `section.forecast-7day` | `elevationForecast7Day` | #14, #15 | `ui-tiles/elevation-forecast.ts` |
