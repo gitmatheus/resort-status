@@ -259,11 +259,22 @@ The two temperature methods differ by 0.8-1.0 °C here. They will differ more un
 ## 7. Open questions for the owner
 
 Is about 1,000-1,250 GeoMet requests a day acceptable, or should we email MSC open-data support first?
+**Answered (ruling B2, owner):** hard cap 1,800 requests/day on `geo.weather.gc.ca` (GeoMet plus RDPA), counted per process per resort-local day. The code refuses at the cap and serves cache. Emailing MSC is an optional courtesy after the shadow week. A restart wipes the counter (ruling B5).
 Peak point: Whistler Peak (about 2,182 m), Blackcomb (about 2,284 m), or a nominal 2,200 m?
+**Answered (plan):** elevations come from runtime config, 675 / 1850 / 2284 m.
 Should the "Rain" row show total precipitation (NWS parity) or rain only (precipitation × (1 − snow fraction))?
+**Answered (rulings):** same semantics as the WA/NWS rows; the `liquid` row equals total precipitation.
 Freezing level for the tile and advisor: model profile (this spike) or the Vail RWDI forecast (onboarding §2b)?
+**Answered (plan):** model profile, computed for all 7 days; the advisor gets the current-hour value (NWS parity). Gate cross-check vs RWDI: 400 m vs 978 m, explained by the Nesters +4 C observation at 662 m.
 Mid/peak "current" temperatures on the tile: show model values labelled "model", or hide them?
+**Answered (rulings):** shown as model values. The owner later removed the "Model estimate" caption from the Weather tile at the gate (commit `04f0f5b`); the modal labels stay. With Nesters down or stale the base shows "Unavailable" (ruling B8).
 Days 5-7: are 6-hour steps acceptable (lean budget), or keep 3-hour steps?
+**Answered (plan, per rulings):** 3-hour steps throughout (a 6-hour step would need an unverified `Accum6h` layer).
 72 h snowfall from one off-mountain pillow (Callaghan): show it as "mid", or hide it until a better source exists?
+**Answered (rulings):** neither; the 3A20P pillow is a labelled station value, never `midSnowfallIn`. The resort report is the primary recent snow; RDPA water is context only.
 Damping factor for the 750 hPa wind in the alpine chill (for example 0.7), or use 10 m wind everywhere?
+**Answered (plan ruling 1):** undamped (`alpineWindChillFactor` 1.0), labelled model.
 Where should the ECCC and OGL-BC attribution go: site footer, forecast modal, or both?
+**Answered (owner, commit `3cf8124`):** modal source lines only; the footer licence lines were removed.
+
+Slice rulings that settled other spike points: B1 (builder takes the resort IANA zone), B3 (weather day keys use the resort zone), B6 (RDPS WCS blocked: "out of memory" on GetCoverage; GDPS fills from the HRDPS end), B7 (`TIMEOUT_ECCC_MS` 30 s, `ECCC_GEOMET_CONCURRENCY` default 2), B9 (merged alert shows the first alert zone's text), B10 (resilience: the job keeps trying; `TIMEOUT_ECCC_GEOMET_MS` 60 s, back-off only after 3 consecutive network failures).
