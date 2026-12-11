@@ -95,7 +95,7 @@ Every implementer and every reviewer must be obsessed with separation of concern
 
 ## Review Focus
 
-1. **Day boundaries across zones/DST**: an observation at 23:59 vs 00:01 resort-local (Vancouver UTC-7 all year; LA DST 2027-03-14) lands on the right `local_date`. → Task 1 test `localStamp handles Vancouver and LA DST`.
+1. **Day boundaries across zones/DST**: an observation at 23:59 vs 00:01 resort-local (Vancouver and LA both PST/PDT per tzdata; LA DST 2027-03-14) lands on the right `local_date`. → Task 1 test `localStamp handles Vancouver and LA DST`.
 2. **DB down at startup or mid-run**: site serves normally, queue bounded, one warning, recovery flushes. → Task 3 test `queue drops oldest and recovers`, Task 6 test `warm start times out at 3000 ms`.
 3. **Lagging feeds recorded raw**: Crystal "Open" at 23:00 must be recorded as the *effective* status (after trust rules), else summaries say it ran at night. → Task 4 test `records effective status after trust window`.
 4. **Two dynos during a restart, or a dropped lock connection**: only one writer at a time, and a writer that lost the lock regains it. → Task 2 test `idempotent insert on unique key`; Task 7 test `lock connection killed → reacquired next tick`.
@@ -127,7 +127,7 @@ Every implementer and every reviewer must be obsessed with separation of concern
   - `createMemoryHistoryStore(): HistoryStore`; `createMemoryLeaderLock(): LeaderLock` (always leader)
   - `historyConfig(): { enabled: boolean; consumersEnabled: boolean; databaseUrl: string | null }` reading env once per call.
 
-- [ ] **Step 1: Write failing tests** in `tests/history/core.test.ts`: `localStamp handles Vancouver and LA DST` (2026-12-11T07:59Z Vancouver → localDate 2026-12-11, minute 59; 2027-03-14T09:59Z LA → 2027-03-14 01:59; 2027-03-14T10:00Z LA → 03:00), `memory store round-trips observations, outages and daily summaries`, `memory store purge removes raw/outages/lifecycles > 14 days and summaries > 730 days`, `historyConfig defaults off`.
+- [ ] **Step 1: Write failing tests** in `tests/history/core.test.ts`: `localStamp handles Vancouver and LA DST` (2026-12-11T07:59Z Vancouver → localDate 2026-12-10, minute 1439; 08:01Z → 2026-12-11 minute 1; 2027-03-14T09:59Z LA → 2027-03-14 01:59; 2027-03-14T10:00Z LA → 03:00), `memory store round-trips observations, outages and daily summaries`, `memory store purge removes raw/outages/lifecycles > 14 days and summaries > 730 days`, `historyConfig defaults off`.
 - [ ] **Step 2: Run** `NODE_ENV=test npx ts-node tests/history/core.test.ts` → FAIL (modules missing).
 - [ ] **Step 3: Implement** the files above. `localStamp` uses `getDateParts`/`getMinutesSinceMidnight` from `src/helpers/timezone.ts`.
 - [ ] **Step 4: Run** test → PASS; register in `scripts/run-tests.ts`; `npm run build` → exit 0.
@@ -311,9 +311,54 @@ Rules (Q6: lifecycle lives in the history layer, fetchers unchanged): update onl
 - [ ] **Step 6: Localhost shadow run** (controller): local Postgres, `HISTORY_ENABLED=true`, consumers off, `:3001` for ≥ 2 h across a restart. Pass when `npm run history:report` shows complete in-window heartbeats, warm start < 5 s in logs, no write errors, site output is byte-identical to a flags-off run for the same resorts, and p95 latency of status/advice (50 requests per resort) is within 10 % of flags off. Then turn consumers on locally and recheck Whistler, Summit and Crystal verdicts in Chrome.
 - [ ] **Step 7: Whole-branch Opus review against the Engineering Bar and edge-case matrix → one fix wave → gates → localhost retest.**
 
+### Task 11: Carry local shadow data into the live DB (owner requirement 2026-12-11)
+
+Shadow data collected on localhost counts as real history. If it passes the quality gate, it is copied into the live Heroku DB at release, so D11 v2 and the summaries start with days of history instead of zero.
+
+**Files:**
+- Create: `scripts/history-transfer.ts` (`npm run history:transfer -- --from <url> --to <url> [--apply] [--since YYYY-MM-DD]`)
+- Create: `src/history/transfer.ts` (pure planning: what to copy, given source and target snapshots)
+- Test: `tests/history/transfer.test.ts` (unit, memory stores), `tests/history-db/transfer.test.ts` (integration between two schemas or two local DBs)
+
+**Interfaces:** `planTransfer(source: TransferSnapshot, target: TransferSnapshot, opts: { since?: string }): TransferPlan`. `TransferPlan` = per resort: raw/outage/lifecycle rows to copy, `ops_daily` rows to copy, days skipped with a reason. `TransferSnapshot` is read through a new `HistoryStore.exportRange(fromLocalDate, toLocalDate)` and written through the existing insert/upsert methods. No SQL outside `src/history/pg/`.
+
+Rules:
+- Both DBs must report the same `schema_migrations` list. Otherwise refuse with a clear message.
+- For each resort, copy only local days **before** the target's `coverageStart`. Days that overlap are never merged; live data wins.
+- Raw observations, outages and alert lifecycles: only rows inside the target's 14-day retention at transfer time. `ops_daily`: every `final` row (730-day retention). A non-final source row is finalized from source raw rows before copying.
+- Never copy `app_state`. Local quota, AI cache and flags are not live truth.
+- Days whose source `coverage` is `none` are skipped and reported. `partial` days are copied and keep the `partial` label.
+- `--since` drops days recorded before a bug fix, so data from a known-bad build never reaches live.
+- Default is a dry run that prints the plan: counts per resort and per table, skipped days with reasons. `--apply` writes in one transaction per resort using the idempotent inserts, so a re-run is a no-op.
+- The script prints no connection strings. The `--to` value is read from an env var name (`--to-env DATABASE_URL`) so the owner never pastes the live URL on the command line.
+
+- [ ] **Step 1: Failing tests**:
+  - `refuses when schema versions differ`
+  - `copies only days before target coverageStart`
+  - `overlapping day is skipped, live wins`
+  - `raw rows older than 14 days are not copied, final ops_daily are`
+  - `non-final source day is finalized before copy`
+  - `coverage none days skipped with reason`
+  - `app_state never copied`
+  - `--since drops earlier days`
+  - `dry run writes nothing`
+  - `apply twice is a no-op`
+  - `output contains no URL`
+- [ ] **Steps 2-4.** **Step 5: Commit** `feat(history): shadow data transfer to the live DB`.
+- [ ] **Step 6: Local rehearsal**: transfer `resortstatus_dev` → a scratch `resortstatus_transfer_test` DB, then check that `npm run history:report` on the target matches the source for the copied days.
+
+**Quality gate before transfer (owner reviews):**
+- `history:report` shows in-window heartbeat coverage ≥ 95 % on copied days.
+- No write errors.
+- Chrome spot-check of 2 resorts per day agrees with the summaries.
+- No recorder bug fixed after the `--since` date.
+
+The local server must run continuously for the days that matter: a sleeping laptop shows up as `partial` or `none` coverage.
+
 ## Owner actions (in order)
 
 1. ~~Approve `pg` and `@types/pg`~~ (done 2026-12-11).
 2. ~~Install local Postgres and create `resortstatus_dev` / `resortstatus_test`~~ (done 2026-12-11).
 3. ~~Authorize Heroku Postgres Essential-0~~ (done 2026-12-11: `postgresql-curly-59075`, max $5/month, `DATABASE_URL` set; current code ignores it).
-4. After the localhost gate (Task 10): deploy with `HISTORY_ENABLED=true` (the release phase runs migrations), run the ~3-day shadow, review `npm run history:report`, then set `HISTORY_CONSUMERS_ENABLED=true` (Q19 checklist).
+4. After the localhost gate (Task 10): deploy with `HISTORY_ENABLED=true` (the release phase runs migrations), run the ~3-day shadow, review `npm run history:report`, then set `HISTORY_CONSUMERS_ENABLED=true` (Q19 checklist). Step 5 runs before consumers go on.
+5. At release, after the first deploy has run migrations and before consumers go on: review the local shadow report. If it passes the quality gate, run from the Mac: `DATABASE_URL=$(heroku config:get DATABASE_URL -a is-stevens-pass-open) npm run history:transfer -- --from postgres://localhost/resortstatus_dev --to-env DATABASE_URL` (dry run), read the plan, then repeat with `--apply`. Owner-only: it writes to the live DB.
