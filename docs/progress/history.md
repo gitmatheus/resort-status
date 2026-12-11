@@ -1,2 +1,5 @@
 - 2026-12-09 12:30 — AI fixes + review fixes live (v323/v324, AI out of shadow); perf plan tasks 1-4 committed (9eb33c8..76804a3), task 5 in review round 2; recorder next (see checkpoint)
 - 2026-12-10 — Plan D + P3d + audit committed; Plan C C1 implemented (uncommitted); handoff written for a fresh session (see checkpoint, docs/handoff/2026-12-10-localhost-flawless.md)
+- 2026-12-10 15:52 PST — Plan C + Plan B (Whistler DriveBC + ECCC weather) done and committed; GeoMet resilience + day-total + precip-parser fixes; Plan A A1 in progress (see checkpoint)
+- 2026-12-10 22:47 PST — Plan A + Recent Snow accuracy committed (up to 3d97164); road-notice merge + fallback forecast redesign done (uncommitted); outside-hours batch in progress (see checkpoint)
+- 2026-12-11 — Localhost-flawless pass done: D1-D7 built, whole-branch review + fix wave f4bfbff, 159 tests, lint 305 (see checkpoint)

@@ -1,36 +1,48 @@
-# ResortStatus checkpoint — 2026-12-10 (evening PST)
+# ResortStatus checkpoint — 2026-12-11 10:40 PST
 
 ## Where we are
-Website "localhost flawless" push on `is-stevens-open` branch `fix/vail-page-feed`. Slice 3, Vail service, P0-P3d, Plan D (country menu) and the npm audit fix are committed (HEAD `284f273`). Plan C (DriveBC roads) batch C1 is implemented but uncommitted, with its review running at handoff. **Full handoff: `docs/handoff/2026-12-10-localhost-flawless.md`.**
+Website localhost-flawless pass (handoff `docs/handoff/2026-12-10-localhost-flawless.md`) is implemented, reviewed
+and retested on localhost. Branch `fix/vail-page-feed` in `is-stevens-open` (47 commits ahead of main, not pushed).
+All owner decisions D1-D7 are built. Remaining: owner review on localhost, then the owner chooses how to integrate
+(no merge/push/deploy by Claude). After release: ops-history DB plan (start with the `grilling` skill).
 
 ## Done (with evidence)
-- Plan D country menu `223baf2`..`3a21cac`: gate-verified (ledger `.superpowers/sdd/2026-12-10-country-resort-menu/`).
-- P3d `5c7ba09`: build 95/95.
-- Audit `284f273`: prod audit 0 vulnerabilities; build 95/95 (observed 2026-12-10); lint at 307 pre-existing.
-- Plan C facts verified 2026-12-10: camera 691, Hwy 99 winter-tire dates Oct 1 - Mar 31, no stable DriveBC Hwy 99 URL, corridor overlay OK.
+- Recent Snow tile, road-warning merge, compact station forecast — `3d97164`, `6773832`, `db59e70`.
+- "Closed for the day" / "Opens today" / status line / held lifts (D1, D2) — `1a37343`, `ec4ea9a`, `fe3cb65`.
+- D3 feed-only Crystal night lifts, D4 backstop tests, D5 advisor pre-open reason, D6 Summit tubing-only day — `957a7cd`.
+- Whole-branch review (3 reviewers: status core, fetchers/resorts, UI) + one fix wave — `f4bfbff`: sanitizer XSS,
+  expired closures, White Pass opening day, Crystal wind_closure, cache rebuild loop, ECCC wind km/h exact,
+  Recent Snow tile 36 h age rule (owner decision), robustness + dead code.
+- Gates at `f4bfbff` (observed 2026-12-11 ~10:30): `npm run build` exit 0, "All 159 tests passed"; `npm run lint`
+  305 problems (baseline); WA golden test/fixture unchanged.
+- Live localhost :3001 10:36 PST: Stevens PRE_SEASON, Crystal OPERATING, Summit CLOSED "Tubing only today, no ski
+  lifts", White Pass PRE_SEASON, Mt Baker MISSING_LIFTS, Whistler OPEN; Whistler console clean.
+- Scenario catalog with D1-D7: `docs/website/10-day-status-scenarios.md` (committed `9515fe5`).
 
 ## In progress
-- Plan C batch C1 (Tasks 1-4): uncommitted; the implementer reported build exit 0 (99 files) and lint 307. Review -> `batch-c1-review.md`. Then one fix round (plus Ruling C7) and a commit.
+- None. Ledger: `is-stevens-open/.superpowers/sdd/2026-12-10-localhost-flawless/progress.md` (gitignored).
 
 ## Next steps (ordered)
-1. Follow the handoff "Next step".
-2. Plan C: C2, then C3, then gate and docs.
-3. Plan B in 4 batches.
-4. Plan A: preflight, then 4 batches.
-5. 6-resort validation.
-6. Whole-branch review.
-7. Docs.
-8. Branch options.
+1. Owner reviews localhost :3001 (6 resorts; modals; status line).
+2. resort-status docs refresh (data-sources, onboarding) for Whistler + the new status rules.
+3. Owner picks integration (PR / merge / keep branch); Claude does not merge, push or deploy.
+4. Post-release: ops-history DB plan (5-7 days), start with `grilling` (memory: project-ops-history-db).
 
 ## Waiting on the owner
-- Nothing blocking. Optional items are listed in the handoff.
+- Localhost review and integration choice (steps 1 and 3 above).
 
 ## Open risks / unknowns
-- Open511 interval offset (8 h tolerance stays).
-- Camera OGL licence.
-- The ECCC per-process counter can exceed the cap on restarts (Ruling B5).
+- E3/E4: lift-run tracker is in memory; lost on restart (D7 accepted until the history DB).
+- D3 trade-off: with empty Crystal feed hours, real night skiing reads closed in the evening.
+- Crystal weekday hours not in config (official page behind a bot check); fallback window 09:30-22:00.
+- Pre-existing unregistered `tests/resort-operational-status.test.ts` fails on HEAD (1:59 AM PT case); not in the runner.
+- Visitors' browsers with tz data older than BC's 2026 change may show Whistler "Data checked" 1 h early.
+- F12: no SNOTEL depth floor (accepted gap).
 
 ## Resume instructions
-- Read: `docs/handoff/2026-12-10-localhost-flawless.md`, then `is-stevens-open/.superpowers/sdd/2026-12-10-whistler-slice5-drivebc/progress.md`.
-- Verify: Node 24.24.0 on PATH; `git -C is-stevens-open log --oneline -3` (HEAD 284f273); `npm run build; echo $?` -> 0.
-- Background work: none after this session ends. Restart :3001 per the handoff.
+- Read: this file, `docs/website/10-day-status-scenarios.md`, the ledger `progress.md` above.
+- Verify (in is-stevens-open, Node 24.24 via nvm): `git log --oneline -3` (tip `f4bfbff`); `npm run build`
+  (159 tests pass); `npm run lint` (305).
+- Server: `AI_SUMMARY_ENABLED=false COMMUTE_ENABLED=false PORT=3001 ALLOWED_RESORT_KEYS=stevens-pass,crystal-mountain,summit-snoqualmie,white-pass,mt-baker,whistler-blackcomb node dist/core/server.js`
+  then `curl localhost:3001/api/v2/status?resortKey=<key>`.
+- Background work: none.
