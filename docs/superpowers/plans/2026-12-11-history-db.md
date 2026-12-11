@@ -30,6 +30,69 @@
 - Register every new unit test file in `scripts/run-tests.ts`; integration tests live in `tests/history-db/` and run only via `npm run test:db`.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; subagents never commit.
 
+## Engineering Bar (owner requirement, applies to every task)
+
+Every implementer and every reviewer must be obsessed with separation of concerns, reusability, performance and UI/UX. Answers that come from history data, whether advisor verdicts or AI text, must be accurate and smart about the many exceptions in ski operations. Each slice review checks the rules below, and any violation blocks the slice.
+
+**Separation of concerns**
+- Fetchers, parsers and UI code never import `src/history/`.
+- Only these seams call the recorder: status-service, commute, the AI summary cache and the scheduler.
+- Consumers read only the synchronous views (`opsView`, `alertView`, `stateView`). They never read `HistoryStore`.
+- Projections, `foldRunDay`, `updateAlertLifecycle`, `hasTomorrowOpeningEvidence` and the summaries are pure functions: input in, value out, no I/O, clock passed in.
+- I/O lives only in adapters (`pg/`, memory) and in `bootstrap`/`maintenance`.
+- SQL appears only in `src/history/pg/`.
+
+**Reusability**
+- One rule, one place: the run rule is `foldRunDay`, the day key is `localStamp` and error mapping is `HistoryErrorCode`.
+- Reuse existing helpers (`src/helpers/timezone.ts`, resort scheduling config, the trust-window resolvers). Do not copy them.
+- Each port has two adapters (Postgres, memory), and every unit test runs on the memory adapter.
+- Any new view or projection must work for all 6 resorts from config, with no resort-specific branches outside the existing resort config.
+
+**Performance**
+- No request path awaits the DB.
+- View lookups are O(1) or O(days).
+- At most one batched INSERT per table per tick.
+- `sizeBytes` is read in maintenance only.
+- Ops payload < 4 KB.
+- Warm start < 5 s.
+- Gate: p95 of `/api/v2/status` and `/api/v2/advice` on localhost, flags on vs off, differs by ≤ 10 % (measured in Task 10 Step 6 with 50 requests per resort).
+
+**UI/UX**
+- Any visible change goes through the Impeccable skill (`/impeccable` context + craft floor) and is checked at 320, 390, 768 and 1280 px.
+- At-a-glance tiles stay plain: no source suffixes or attribution rows; attribution lives in modals.
+- The last-good stale state reuses the existing "Data checked … ago" pattern. It adds no new banner.
+- Advisor lines are short, plain and free of internal terms ("history", "coverage", "lifecycle"). They state the fact the user needs, for example "Lifts ran last Saturday" or "Highway 99 reopened 3 h ago".
+- Chrome console is clean on every resort.
+
+**Accuracy of history-derived answers (advisor and AI)**
+- A history fact reaches the advisor or AI only as a structured, labelled fact with its age and coverage (for example `{ fact: "ranOnDay", localDate, liftsOpenPeak }`, `{ fact: "recentlyReopened", road, clearedAt }`). Raw rows are never passed on.
+- The AI must not claim anything the facts do not support. Each new fact gets a content check in the existing AI validation layer that rejects contradictions, modelled on `ROAD_OVERSTATED_FOR_MINOR_ROADWORK`. Examples it must reject: "open tomorrow" without evidence, or "road reopened" while an alert is still active.
+- Missing or thin history (less than 7 days of coverage, DB down, outage on that day) means "unknown". It never means "closed" or "did not run".
+- The domain skills (`resort-status:resort-operations-specialist`, `road-travel-specialist`, `snow-conditions-specialist`) are consulted when writing fixtures and expected outputs for Tasks 4-8c.
+- Every row of the edge-case matrix below has a named test in its owning task. A slice is not done until its rows pass.
+
+**Edge-case matrix (owning task → test name)**
+
+| Case | Expected | Owner → test |
+|---|---|---|
+| Weekend-only resort on a weekday | Not forced to STAY when it ran last weekend | 8a → `weekend-only resort ran last Saturday → Friday's tomorrow not forced` |
+| Pre-season / "not enough coverage" | Tomorrow STAY with plain reason | 8a → `Summit pre-season Friday → tomorrow STAY with both lines` |
+| Tubing-only day (Summit) | Closed for skiing; tubing line; not counted as lifts ran | 5 → `tubing-only day is not a run day` |
+| Night skiing past 21:00 | Same local day; `lastRunAt` late, not a new day | 5 → `night session stays on the same local day` |
+| Lagging feed "Open" after close | Recorded as effective (closed) | 4 → `records effective status after trust window` |
+| Wind hold all day (lifts on hold, none open) | Counts as run attempt per existing tracker rule; AI says "on hold", not "closed" | 5 → `wind hold day folds like the tracker`; 8a → `on-hold today is evidence for tomorrow` |
+| Mid-day full stop then restart | `stoppedAt` cleared by later run | 5 → `fold tracks first/last run, stop, peak and lift names` |
+| Season end / closure with `reopensOn` past | Not evidence | 8a → `reopensOn in the past is not evidence` |
+| OPEN override (RESORT_OVERRIDES) | Evidence; override wins | 8a → `open override is evidence` |
+| SEASON_OVER override | Not evidence even if history shows runs last week | 8a → `season-over override beats recent runs` |
+| Feed outage all day | Day is unknown, not "did not run" | 5 → `outage day is unknown, not a non-run day`; 8a → `outage day does not count against evidence` |
+| Restart mid-day | Tracker merged, verdict unchanged | 6 → `live observation then seed → merged` |
+| DST change day (LA 2027-03-14) | Correct local dates and minutes | 1 → `localStamp handles Vancouver and LA DST` |
+| DriveBC feed down / stale | No alert cleared | 8b → `feed down 3 h → recentlyCleared empty`, `stale snapshot clears nothing` |
+| Nightly closure window ends | Not "reopened" | 8b → `nightly window ends → not cleared` |
+| AI says "open tomorrow" without evidence | Rejected by content check | 8a → `AI tomorrow-open claim without evidence is rejected` |
+| AI says "reopened" with alert active | Rejected by content check | 8b → `AI reopened claim with active alert is rejected` |
+
 ## Review Focus
 
 1. **Day boundaries across zones/DST**: an observation at 23:59 vs 00:01 resort-local (Vancouver UTC-7 all year; LA DST 2027-03-14) lands on the right `local_date`. → Task 1 test `localStamp handles Vancouver and LA DST`.
@@ -55,7 +118,7 @@
   - `localStamp(at: Date, zone: string): LocalStamp`
   - `interface ObservationRow<P> { resortKey: string; domain: HistoryDomain; kind: ObservationKind; stamp: LocalStamp; contentHash: string; keys: Record<string, number | string | boolean | null>; payload: P }`
   - `interface OpsPayload { lifts: Array<{ name: string; status: string }>; liftsOpen: number | null; liftsOnHold: number | null; liftsScheduled: number | null; liftsTotal: number | null; terrainPct: number | null; trailsOpen: number | null; trailsTotal: number | null }`
-  - `interface OpsDailySummary { resortKey: string; localDate: string; firstRunAt: Date | null; lastRunAt: Date | null; stoppedAt: Date | null; peakLiftsOpen: number; maxTerrainPct: number | null; liftNamesRan: string[]; final: boolean }`
+  - `interface OpsDailySummary { resortKey: string; localDate: string; firstRunAt: Date | null; lastRunAt: Date | null; stoppedAt: Date | null; peakLiftsOpen: number; maxTerrainPct: number | null; liftNamesRan: string[]; coverage: "full" | "partial" | "none"; final: boolean }`
   - `interface Outage { resortKey: string; domain: HistoryDomain | "road_alert"; startedAt: Date; endedAt: Date | null; errorKind: string }`
   - `interface RoadAlertLifecycle { resortKey: string; alertId: string; severity: string; roadClosed: boolean; firstSeenAt: Date; lastSeenAt: Date; missedFetches: number; clearedAt: Date | null; headline: string }`
   - `interface HistoryStore { insertObservations(rows: ObservationRow<unknown>[]): Promise<void>; upsertOutage(o: Outage): Promise<void>; upsertOpsDaily(s: OpsDailySummary): Promise<void>; listUnfinalizedBefore(localDate: string): Promise<Array<{ resortKey: string; localDate: string }>>; loadOpsDay(resortKey: string, localDate: string): Promise<ObservationRow<OpsPayload>[]>; upsertAlertLifecycle(a: RoadAlertLifecycle[]): Promise<void>; putState(key: string, value: unknown): Promise<void>; loadWarm(sinceLocalDate: string): Promise<WarmSnapshot>; purge(now: Date): Promise<{ raw: number; summaries: number }>; sizeBytes(): Promise<number>; close(): Promise<void> }`
@@ -87,7 +150,7 @@ Schema (`001_history.sql`). Every raw table has `resort_key text, kind text, obs
 - `weather_observations` + `temp_c real, precip_type text, snow_24h_in real, snow_48h_in real`
 - `commute_samples` + `direction text, duration_s int, static_duration_s int, provider text`
 - `outages(resort_key, domain, started_at timestamptz, ended_at timestamptz null, error_kind text)` PK `(resort_key, domain, started_at)`
-- `ops_daily(resort_key, local_date, first_run_at, last_run_at, stopped_at, peak_lifts_open int, max_terrain_pct real, lift_names_ran text[], final boolean, updated_at)` PK `(resort_key, local_date)`
+- `ops_daily(resort_key, local_date, first_run_at, last_run_at, stopped_at, peak_lifts_open int, max_terrain_pct real, lift_names_ran text[], coverage text, final boolean, updated_at)` PK `(resort_key, local_date)`
 - `road_alert_lifecycle(resort_key, alert_id, severity, road_closed boolean, first_seen_at, last_seen_at, missed_fetches int, cleared_at timestamptz null, headline)` PK `(resort_key, alert_id)`
 - `app_state(key text primary key, value jsonb, updated_at timestamptz)`
 
@@ -154,7 +217,7 @@ Rules:
   - `finalizeOpsDay(store: HistoryStore, resortKey: string, localDate: string): Promise<OpsDailySummary | null>` (recomputes from `loadOpsDay` raw rows via `foldRunDay`, sets `final: true`; no-op if no raw rows)
   - `finalizePendingDays(store: HistoryStore, today: (resortKey: string) => string): Promise<number>` (finalizes every non-final row from `listUnfinalizedBefore` with `local_date` < that resort's today; idempotent)
 
-- [ ] **Step 1: Failing tests**: `foldRunDay parity with InMemoryLiftRunStore on a fixture day` (same observations → identical day), `fold tracks first/last run, stop, peak and lift names`, `finalize recomputes from raw and marks final`, `observations after finalize do not change a final row`, `restart at 04:00 finalizes yesterday`, `Whistler 00:30 local belongs to the new day`.
+- [ ] **Step 1: Failing tests**: `foldRunDay parity with InMemoryLiftRunStore on a fixture day` (same observations → identical day), `fold tracks first/last run, stop, peak and lift names`, `finalize recomputes from raw and marks final`, `observations after finalize do not change a final row`, `restart at 04:00 finalizes yesterday`, `Whistler 00:30 local belongs to the new day`, `tubing-only day is not a run day`, `night session stays on the same local day`, `wind hold day folds like the tracker`, `outage day is unknown, not a non-run day` (`coverage` comes from in-window observations vs outages; `ranOnAnyOfLastDays` ignores `none` days and treats them as unknown).
 - [ ] **Steps 2-4** (existing lift-run tracker tests must stay green). **Step 5: Commit** `feat(history): shared run fold, daily summaries and finalize catch-up`.
 
 ### Task 6: Warm start and persistent views (tracker, alerts, state)
@@ -202,7 +265,7 @@ Rules:
 
 Q22 rule: `historyAvailable` = consumers on **and** warm load succeeded **and** `opsView.coverageStart(resort) ≤ today − 7`. When available: true if `ranOnAnyOfLastDays(resort, today, 7)` or open lifts/terrain now or a closure `reopensOn` in [today, tomorrow] or `overrideOpen`. When not available: true unless `notOpenYetSignal` (PRE_SEASON closure or Summit "not enough coverage … spinning lifts" text). No evidence → STAY, support "No ski lifts announced for tomorrow", reason "Lifts: no ski lifts announced for tomorrow" (+ "Tubing open tomorrow, no ski lifts" on a Summit tubing day).
 
-- [ ] **Step 1: Failing tests**: `Summit pre-season Friday → tomorrow STAY with both lines`, `weekend-only resort ran last Saturday → Friday's tomorrow not forced`, `4 days of coverage → fallback branch`, `restart at 22:00 with history loaded → not forced`, `history unavailable → STAY only with not-open-yet signal`, `Mt Baker closed today reopens tomorrow → not forced`, `reopensOn in the past is not evidence`, `consumers off → today's behaviour`.
+- [ ] **Step 1: Failing tests**: `Summit pre-season Friday → tomorrow STAY with both lines`, `weekend-only resort ran last Saturday → Friday's tomorrow not forced`, `4 days of coverage → fallback branch`, `restart at 22:00 with history loaded → not forced`, `history unavailable → STAY only with not-open-yet signal`, `Mt Baker closed today reopens tomorrow → not forced`, `reopensOn in the past is not evidence`, `open override is evidence`, `season-over override beats recent runs`, `on-hold today is evidence for tomorrow`, `outage day does not count against evidence`, `AI tomorrow-open claim without evidence is rejected`, `consumers off → today's behaviour`.
 - [ ] **Steps 2-4.** **Step 5: Commit** `feat(advisor): D11 v2 tomorrow evidence from ops history`.
 
 ### Task 8b: DriveBC alert lifecycle and "recently reopened"
@@ -216,7 +279,7 @@ Q22 rule: `historyAvailable` = consumers on **and** warm load succeeded **and** 
 
 Rules (Q6: lifecycle lives in the history layer, fetchers unchanged): update only from a non-null, non-stale assessment (`ok && !stale`); a null result, timeout or stale snapshot changes nothing. Judge presence on the unfiltered corridor events, before `isScheduleInEffect`. An alert absent from 2 consecutive successful fetches gets `clearedAt` = time of the second miss; reappearing resets `missedFetches` and `clearedAt`. Recording runs with `HISTORY_ENABLED`; showing "recently reopened" needs consumers on.
 
-- [ ] **Step 1: Failing tests**: `feed down 3 h → recentlyCleared empty`, `stale snapshot clears nothing`, `nightly window ends → not cleared`, `absent twice → cleared, once → not`, `alert reappears → clearedAt reset`, `DriveBC alert cleared 3 h ago → recentlyReopened true`, `consumers off → no recentlyReopened`.
+- [ ] **Step 1: Failing tests**: `feed down 3 h → recentlyCleared empty`, `stale snapshot clears nothing`, `nightly window ends → not cleared`, `absent twice → cleared, once → not`, `alert reappears → clearedAt reset`, `DriveBC alert cleared 3 h ago → recentlyReopened true`, `AI reopened claim with active alert is rejected`, `consumers off → no recentlyReopened`.
 - [ ] **Steps 2-4.** **Step 5: Commit** `feat(history): DriveBC alert lifecycle and recently reopened`.
 
 ### Task 8c: Parked advisor lines (not history; diff against 617a9ba first)
@@ -245,8 +308,8 @@ Rules (Q6: lifecycle lives in the history layer, fetchers unchanged): update onl
 - Test: `tests/history-db/shadow-report.test.ts` (seeded rows → expected report lines, quiet hours excluded)
 
 - [ ] **Steps 1-4.** **Step 5: Commit** `feat(history): shadow report for the go-live gate`.
-- [ ] **Step 6: Localhost shadow run** (controller): local Postgres, `HISTORY_ENABLED=true`, consumers off, `:3001` for ≥ 2 h across a restart. Pass when `npm run history:report` shows complete in-window heartbeats, warm start < 5 s in logs, no write errors, and site output is byte-identical to a flags-off run for the same resorts. Then turn consumers on locally and recheck Whistler, Summit and Crystal verdicts in Chrome.
-- [ ] **Step 7: Whole-branch Opus review → one fix wave → gates → localhost retest.**
+- [ ] **Step 6: Localhost shadow run** (controller): local Postgres, `HISTORY_ENABLED=true`, consumers off, `:3001` for ≥ 2 h across a restart. Pass when `npm run history:report` shows complete in-window heartbeats, warm start < 5 s in logs, no write errors, site output is byte-identical to a flags-off run for the same resorts, and p95 latency of status/advice (50 requests per resort) is within 10 % of flags off. Then turn consumers on locally and recheck Whistler, Summit and Crystal verdicts in Chrome.
+- [ ] **Step 7: Whole-branch Opus review against the Engineering Bar and edge-case matrix → one fix wave → gates → localhost retest.**
 
 ## Owner actions (in order)
 
