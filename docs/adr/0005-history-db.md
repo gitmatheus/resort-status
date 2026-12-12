@@ -52,3 +52,17 @@ lives in memory and is lost on every restart (at least daily). That blocks corre
 - Negative: a second state store to keep consistent; one new runtime dependency (`pg`); a release-phase migration step.
 - Cost: Essential-0 ~$5/mo; estimated < 30 MB/week growth, well under 1 GB with purge.
 - Owner actions: approve `pg`; install local Postgres; authorize the add-on before deploy; flip flags after the gate.
+
+## Amendment 2026-12-12: commute history is WSDOT-only
+
+Owner decision: Google Maps Platform terms do not allow storing Google route data (traffic durations, distances), so
+the history DB never stores it. WSDOT travel times (public Washington DOT data) may be stored.
+
+- Q2 changes to: commute samples from WSDOT only. Migration `003_commute_wsdot_only.sql` drops the Google-only
+  `static_duration_s` column, deletes any non-WSDOT row and makes the table refuse one (`provider` NOT NULL + CHECK).
+  Both store adapters also drop such a row before writing (`src/history/storage-policy.ts`).
+- WSDOT is only the fallback when Google is unavailable, and it never covers DriveBC resorts, so commute history is
+  sparse.
+- Q11 v2 "traffic-delay signal" can no longer be built on Google duration vs static duration. It needs a
+  WSDOT-only design (or is dropped) when v2 is planned.
+- The Google daily quota counter (our own request count, not Google content) is still persisted.
