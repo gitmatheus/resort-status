@@ -95,7 +95,7 @@ Every implementer and every reviewer must be obsessed with separation of concern
 
 ## Review Focus
 
-1. **Day boundaries across zones/DST**: an observation at 23:59 vs 00:01 resort-local (Vancouver and LA both PST/PDT per tzdata; LA DST 2027-03-14) lands on the right `local_date`. → Task 1 test `localStamp handles Vancouver and LA DST`.
+1. **Day boundaries across zones/DST**: an observation at 23:59 vs 00:01 resort-local (Vancouver permanent UTC-7 from 2026-11-01 per tz 2026e; LA DST 2027-03-14) lands on the right `local_date`. → Task 1 test `localStamp handles Vancouver and LA DST`.
 2. **DB down at startup or mid-run**: site serves normally, queue bounded, one warning, recovery flushes. → Task 3 test `queue drops oldest and recovers`, Task 6 test `warm start times out at 3000 ms`.
 3. **Lagging feeds recorded raw**: Crystal "Open" at 23:00 must be recorded as the *effective* status (after trust rules), else summaries say it ran at night. → Task 4 test `records effective status after trust window`.
 4. **Two dynos during a restart, or a dropped lock connection**: only one writer at a time, and a writer that lost the lock regains it. → Task 2 test `idempotent insert on unique key`; Task 7 test `lock connection killed → reacquired next tick`.
@@ -127,7 +127,7 @@ Every implementer and every reviewer must be obsessed with separation of concern
   - `createMemoryHistoryStore(): HistoryStore`; `createMemoryLeaderLock(): LeaderLock` (always leader)
   - `historyConfig(): { enabled: boolean; consumersEnabled: boolean; databaseUrl: string | null }` reading env once per call.
 
-- [ ] **Step 1: Write failing tests** in `tests/history/core.test.ts`: `localStamp handles Vancouver and LA DST` (2026-12-11T07:59Z Vancouver → localDate 2026-12-10, minute 1439; 08:01Z → 2026-12-11 minute 1; 2027-03-14T09:59Z LA → 2027-03-14 01:59; 2027-03-14T10:00Z LA → 03:00), `memory store round-trips observations, outages and daily summaries`, `memory store purge removes raw/outages/lifecycles > 14 days and summaries > 730 days`, `historyConfig defaults off`.
+- [ ] **Step 1: Write failing tests** in `tests/history/core.test.ts`: `localStamp handles Vancouver and LA DST` (2026-12-11T07:59Z Vancouver → localDate 2026-12-11, minute 59; 2027-03-14T09:59Z LA → 2027-03-14 01:59; 2027-03-14T10:00Z LA → 03:00), `memory store round-trips observations, outages and daily summaries`, `memory store purge removes raw/outages/lifecycles > 14 days and summaries > 730 days`, `historyConfig defaults off`.
 - [ ] **Step 2: Run** `NODE_ENV=test npx ts-node tests/history/core.test.ts` → FAIL (modules missing).
 - [ ] **Step 3: Implement** the files above. `localStamp` uses `getDateParts`/`getMinutesSinceMidnight` from `src/helpers/timezone.ts`.
 - [ ] **Step 4: Run** test → PASS; register in `scripts/run-tests.ts`; `npm run build` → exit 0.
