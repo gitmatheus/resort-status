@@ -23,7 +23,7 @@ Times are real local timestamps (`date`), written when a task starts and when it
 |---|---|---|---|---|---|---|
 | D | Owner decisions DS1-DS4 | Done (DS2b follows Task R) | 2026-12-14 00:11 | 2026-12-14 00:16 | 5 min | — |
 | 0 | Branch and baseline | Pending | | | | |
-| R | Approach research: every way in, per resort, from real cases (DS2 caveat) | Pending | | | | |
+| R | Approach research: every way in, per resort, from real cases (DS2 caveat) | In progress | 2026-12-14 00:20 | | | |
 | 1 | Parity harness and legacy snapshot | Pending | | | | |
 | 2 | Types and road answers (R1-R4) | Pending | | | | |
 | 3 | Resort answers (S1-S5) | Pending | | | | |
