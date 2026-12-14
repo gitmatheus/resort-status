@@ -90,21 +90,33 @@ When measurements show heavy snow but forecast says rain:
 
 The advisor (deterministic lines and AI prose) never shows absolute snow numbers: the snow tiles own the numbers, and a second copy drifts from them. Text names the band instead. Single source of truth: `src/advisor/snow-words.ts` in the server repo.
 
-| Band | Amount (in) | Example wordings |
-|---|---|---|
-| none | 0 | no new snow, nothing new |
-| trace | under 1 | a trace, a dusting (never "fresh") |
-| light | 1 to under 3 | a light refresh, a little new snow |
-| good | 3 to under 6 | a few inches, a solid refresh |
-| great | 6 to under 12 | plenty of new snow, a deep refresh |
-| huge | 12 and up | a big dump, loads of new snow |
+Each amount is banded on its own scale, so the band agrees with the advisor's snow rules for that kind of amount:
 
-Snow falling now (inches per hour): light (under 0.5), steady (0.5 to under 1), heavy (1 to under 2), very heavy (2 and up).
+| Band | Measured, last day or hours (in) | Forecast, today or tomorrow (in) | Upper elevation, past few days (in) |
+|---|---|---|---|
+| none | 0 | 0 | 0 |
+| trace | under 1 | under 1 | under 1 |
+| light | 1 to under 3 | 1 to under 4 | 1 to under 3 |
+| good | 3 to under 6 | 4 to under 8 | 3 to under 8 |
+| great | 6 to under 12 | 8 to under 12 | 8 to under 18 |
+| huge | 12 and up | 12 and up | 18 and up |
 
-Boundaries are the advisor's own snow-rule thresholds (trace under 1, light 1-3, good 3-6, great 6+), so words and decisions agree.
+Stock wordings per band (each size word lives in one band only):
+
+| Band | Wordings |
+|---|---|
+| none | nothing measurable, none to speak of |
+| trace | a trace, a dusting, just a skiff (never "fresh", "powder" or "new snow") |
+| light | a light refresh, a light coating, a little snow |
+| good | a solid refresh, a good refill, a decent coat |
+| great | a deep refresh, plenty of snow, a generous refill |
+| huge | a big dump, loads of snow, a huge refill |
+
+Snow falling now (inches per hour): light (under 0.5), steady (0.5 to under 1), heavy (1 to under 2), very heavy (2 and up). Wordings: light snow, light flurries; steady snow, snow coming down steadily; heavy snow, snow coming down hard; very heavy snow, snow pouring down.
 
 - Fidelity: a wording must stay inside its band. Never stretch a band up or down.
-- Variety: never repeat one stock phrase. Deterministic lines rotate equivalent wordings by resort-local day (stable within a day); the AI gets the band labels (`snow.*Band`) and must pick a different natural phrasing of the same band from one summary to the next.
+- Variety: never repeat one stock phrase. Deterministic lines rotate the wordings above by resort-local day (stable all day, so a page refresh does not flip words). The AI gets the band labels (`snow.recentSnow24hBand`, `recentSnow6hBand`, `snowingNowBand`, `forecastSnowBand`) and a daily `snow.wordingStyle` (plain, vivid or understated); it writes its own phrase for the band in that tone instead of copying the stock list.
+- Never use "new snow", "fresh" or "powder" wording for a trace: the AI trace check rejects it.
 - No digits and no em dashes in any snow wording.
 
 ## Forbidden Assumptions
