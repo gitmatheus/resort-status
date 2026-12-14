@@ -28,8 +28,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 2 | Types and road answers (R1-R4) | Done: `decideRoad` pure, DS2b `openFrom`; review 1 fix round (closure alert wins over a dead feed, WSDOT chains/traction from text via shared helpers), re-review clean | 2026-12-14 13:17 | 2026-12-14 13:38 | 21 min | `861d31d`, `0b3c563` |
 | 3 | Resort answers (S1-S5) | Done: `decideResort` pure; review 1 fix round (A8 scheduled lifts OPEN, V3 OPEN override wins over a dead feed, no night on a closed day, S3 unknown for a pending night start), re-review clean | 2026-12-14 13:38 | 2026-12-14 14:00 | 22 min | `eddac8d`, `f9d1893` |
 | 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | Done: one guarded builder (`computeSafely`), `DAY_STATUS_MODE` default shadow (response omits `surfaces`), AI hash and history untouched, shadow parity equals legacy; review approved first pass | 2026-12-14 14:00 | 2026-12-14 14:22 | 22 min | `a67a4b1` |
-| 5 | Surface: server status and headline | In progress | 2026-12-14 14:22 | | | |
-| 6 | Surface: page colour | Pending | | | | |
+| 5 | Surface: server status and headline | Done | 2026-12-14 14:22 | 2026-12-14 14:51 | 29 min | 29bf8d3 |
+| 6 | Surface: page colour | In progress | 2026-12-14 14:52 | | | |
 | 7 | Surface: Travel tile and road action button | Pending | | | | |
 | 8 | Surface: advisor gates and context | Pending | | | | |
 | 9 | Surface: AI-summary gate and road input | Pending | | | | |
@@ -89,7 +89,7 @@ Tasks 5-9 apply whatever answer is recorded. If an answer differs from the recom
 
 | ID | Change | Surfaces | From |
 |---|---|---|---|
-| IC1 | Alert-only active closure gives `CLOSED` (advisor `ROAD_CLOSED_HARD_STOP`, Travel action danger) | advisor, Travel, AI gate | DS1 (a) |
+| IC1 | Alert-only active closure gives `CLOSED` (advisor `ROAD_CLOSED_HARD_STOP`, Travel action danger), also when the road feed is in error or not wired; the server status and headline follow (Task 5 ruling 2026-12-14: "CLOSED everywhere") | advisor, Travel, AI gate, status, headline | DS1 (a) |
 | IC2 | Only the from-resort direction closed gives `ONE_DIRECTION_CLOSED`: action button warning, not danger. Only the to-resort direction closed gives `CLOSED`, so the WSDOT advisor stops. When the closed side is the primary approach and a `feedCovers: "full"` approach reads open, R1 stays `CLOSED` and only the road line adds "Open from <origin>" (`openFrom`) | Travel, advisor, headline | DS2 (a), DS2b (a) |
 | IC3 | Road `CLOSED` + resort operating gives page class `ROAD_PARTIAL_RESORT_OPEN` | page colour | DS3 (a) |
 | IC4 | A stale report (24 h rule, D4) with status text "Partially Open" but no direction flagged closed reads `OPEN` (stale), not partial | headline | existing 24 h rule, applied in the one place that missed it |
