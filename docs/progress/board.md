@@ -67,12 +67,11 @@ Checked 2026-12-14 00:19 against git (`origin/main`), Heroku (`is-stevens-pass-o
 
 | Item | Plan | Evidence today | Steps |
 |---|---|---|---|
-| History DB go-live | P12 | `feat/history-db` (`8ee284b`) not in `main`; prod code has no `src/history`. Heroku Postgres **Essential-0 already attached** (`DATABASE_URL` SET) but unused by prod code. `HISTORY_ENABLED` and `HISTORY_CONSUMERS_ENABLED` UNSET | 1) Claude rebases `feat/history-db` onto `5c41218` and re-runs gates; 2) owner gives the go-live gate verdict (P12 Task 10 shadow report); 3) owner deploys; migration runs on release; 4) owner sets `HISTORY_ENABLED=true`, later `HISTORY_CONSUMERS_ENABLED=true` |
+| History DB go-live | P12 | `feat/history-db` (`8ee284b`) not in `main` (36 commits ahead, 24 behind `5c41218`); Heroku Postgres Essential-0 attached, unused; flags UNSET; `Procfile` on the branch has `release: npm run migrate` | Claude: rebase onto `5c41218` as `release/2026-12-14-history-db`, gates, localhost, restart the local shadow on that exact build. Owner: deploy it (flags off; release phase migrates 001-003), merge to `main`, then OK `HISTORY_ENABLED=true`; after ≥ 3 shadow days: go-live report, optional transfer, then `HISTORY_CONSUMERS_ENABLED=true` (runbook `docs/history-db.md` "Rollout and rollback") |
 | AI decider decisions §6 #2-12 | Roadmap 1b | 07 §6: only #1 decided | Asked one at a time when P13 nears its end (needed before roadmap step 4) |
-| Confirm `REDDIT_EXTERNAL_KEY` was rotated after the Reddit re-auth | P01 | Key SET (length 38); rotation can't be verified from config | Owner confirms, or rotates |
 | DS2b: road "now" when the main approach is closed but another is open | P13 | Coming after Task R | One question, options from the research |
 
-**Closed by this check:** merge of `release/2026-12-14-snow-first` (`origin/main` = `5c41218`); Whistler unhide (live); `NODE_ENV=production` (verified); `REDDIT_OAUTH_SETUP_ENABLED` unset (verified); `HEROKU_API_KEY` not set on the app (nothing to narrow there); DriveBC N-1 and N-2 (shipped); P13 plan review (owner chose subagent-driven execution); Postgres provisioning (done). `AI_SUMMARY_MODEL`, `_MAX_TOKENS`, `_TIMEOUT_MS` unset (defaults apply, as intended).
+**Closed by this check:** `REDDIT_EXTERNAL_KEY` rotated (owner confirmed 2026-12-14); merge of `release/2026-12-14-snow-first` (`origin/main` = `5c41218`); Whistler unhide (live); `NODE_ENV=production` (verified); `REDDIT_OAUTH_SETUP_ENABLED` unset (verified); `HEROKU_API_KEY` not set on the app (nothing to narrow there); DriveBC N-1 and N-2 (shipped); P13 plan review (owner chose subagent-driven execution); Postgres provisioning (done). `AI_SUMMARY_MODEL`, `_MAX_TOKENS`, `_TIMEOUT_MS` unset (defaults apply, as intended).
 
 ## 6. Releases
 
