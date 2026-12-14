@@ -3,3 +3,4 @@
 - 2026-12-10 15:52 PST — Plan C + Plan B (Whistler DriveBC + ECCC weather) done and committed; GeoMet resilience + day-total + precip-parser fixes; Plan A A1 in progress (see checkpoint)
 - 2026-12-10 22:47 PST — Plan A + Recent Snow accuracy committed (up to 3d97164); road-notice merge + fallback forecast redesign done (uncommitted); outside-hours batch in progress (see checkpoint)
 - 2026-12-11 — Localhost-flawless pass done: D1-D7 built, whole-branch review + fix wave f4bfbff, 159 tests, lint 305 (see checkpoint)
+- 2026-12-14 12:30 PST: P12 History DB live (v336 `73263e2`, v337 HISTORY_ENABLED=true), prod smoke clean, transfer dropped, go-live report 2026-12-17; P13 resumes (see checkpoint)

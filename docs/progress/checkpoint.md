@@ -1,48 +1,52 @@
-# ResortStatus checkpoint — 2026-12-11 10:40 PST
+# ResortStatus checkpoint: 2026-12-14 12:30 PST
 
 ## Where we are
-Website localhost-flawless pass (handoff `docs/handoff/2026-12-10-localhost-flawless.md`) is implemented, reviewed
-and retested on localhost. Branch `fix/vail-page-feed` in `is-stevens-open` (47 commits ahead of main, not pushed).
-All owner decisions D1-D7 are built. Remaining: owner review on localhost, then the owner chooses how to integrate
-(no merge/push/deploy by Claude). After release: ops-history DB plan (start with the `grilling` skill).
+P12 History DB is live in prod (v336 deploy `73263e2`, v337 `HISTORY_ENABLED=true`), recording since 12:22 PST with
+consumers off. Shadow period runs until the go-live report on 2026-12-17. Meanwhile P13 (unified rules `DayStatus`)
+resumes: Task R is implemented in `is-stevens-open-batch2` but not reviewed or committed. Board: `docs/progress/board.md`.
 
 ## Done (with evidence)
-- Recent Snow tile, road-warning merge, compact station forecast — `3d97164`, `6773832`, `db59e70`.
-- "Closed for the day" / "Opens today" / status line / held lifts (D1, D2) — `1a37343`, `ec4ea9a`, `fe3cb65`.
-- D3 feed-only Crystal night lifts, D4 backstop tests, D5 advisor pre-open reason, D6 Summit tubing-only day — `957a7cd`.
-- Whole-branch review (3 reviewers: status core, fetchers/resorts, UI) + one fix wave — `f4bfbff`: sanitizer XSS,
-  expired closures, White Pass opening day, Crystal wind_closure, cache rebuild loop, ECCC wind km/h exact,
-  Recent Snow tile 36 h age rule (owner decision), robustness + dead code.
-- Gates at `f4bfbff` (observed 2026-12-11 ~10:30): `npm run build` exit 0, "All 159 tests passed"; `npm run lint`
-  305 problems (baseline); WA golden test/fixture unchanged.
-- Live localhost :3001 10:36 PST: Stevens PRE_SEASON, Crystal OPERATING, Summit CLOSED "Tubing only today, no ski
-  lifts", White Pass PRE_SEASON, Mt Baker MISSING_LIFTS, Whistler OPEN; Whistler console clean.
-- Scenario catalog with D1-D7: `docs/website/10-day-status-scenarios.md` (committed `9515fe5`).
+- P12 release `73263e2` (36 commits on `5c41218`): history DB, lift share and snow amounts in words, finalize uses the
+  live lift window. Gates on `73263e2`: `npm run build` 191/191, `npm run test:db` 4/4, lint 302 (baseline), road
+  golden unchanged; reviews clean (snow rv4, rv5 and fix).
+- Deploy: `heroku releases -n 3 -a is-stevens-pass-open` shows v336 "Deploy 73263e23" (12:18), v337 "Set
+  HISTORY_ENABLED" (12:22). Release output: "[history] migrations up to date" on v337.
+- `origin/main` = `73263e2` (owner fast-forward 2026-12-14); `is-stevens-open-next` pulled.
+- `/health` 12:23: `enabled:true, leader:true, warmLoaded:true, lastErrorCode:null`.
+- Prod logs (1,500 lines after deploy): 0 errors. Prod smoke 12:26 (`smoke.py https://resortstatus.com`): 6
+  resorts, 0 snow numbers, 0 lift counts, 0 em dashes; 2 flags are the known "after 10 AM" time false positive.
 
 ## In progress
-- None. Ledger: `is-stevens-open/.superpowers/sdd/2026-12-10-localhost-flawless/progress.md` (gitignored).
+- P13 Task R (is-stevens-open `feat/unified-day-status`, worktree `is-stevens-open-batch2`, off `5c41218`):
+  implemented 00:31, uncommitted. Plan: `docs/superpowers/plans/2026-12-14-unified-day-status.md`.
 
 ## Next steps (ordered)
-1. Owner reviews localhost :3001 (6 resorts; modals; status line).
-2. resort-status docs refresh (data-sources, onboarding) for Whistler + the new status rules.
-3. Owner picks integration (PR / merge / keep branch); Claude does not merge, push or deploy.
-4. Post-release: ops-history DB plan (5-7 days), start with `grilling` (memory: project-ops-history-db).
+1. P13: rebase `feat/unified-day-status` onto `origin/main` (`73263e2`), keeping Task R's working changes; rebuild,
+   run gates.
+2. Review Task R (subagent-driven flow, task reviewer), fix loop, commit; update the plan Progress table and board.
+3. Ask the owner DS2b (one AskUserQuestion), then Tasks 0-10.
+4. Daily: `curl -s https://resortstatus.com/health` (expect `lastErrorCode:null`).
+5. 2026-12-17: owner runs the go-live report; on PASS, `HISTORY_CONSUMERS_ENABLED=true`.
 
 ## Waiting on the owner
-- Localhost review and integration choice (steps 1 and 3 above).
+- Go-live report on 2026-12-17, from `is-stevens-open-histrel` (built at `73263e2`):
+  `DATABASE_URL=$(heroku config:get DATABASE_URL -a is-stevens-pass-open) npm run history:report -- --days 4 --health-url https://resortstatus.com/health`
+  (gates 12-14 to 12-16; exit 0 = PASS). Optional early check 2026-12-15 with `--days 2`.
+- Then `heroku config:set HISTORY_CONSUMERS_ENABLED=true -a is-stevens-pass-open`.
+- AI decider decisions §6 #2-12 (roadmap 1b), asked one at a time near the end of P13.
 
 ## Open risks / unknowns
-- E3/E4: lift-run tracker is in memory; lost on restart (D7 accepted until the history DB).
-- D3 trade-off: with empty Crystal feed hours, real night skiing reads closed in the evening.
-- Crystal weekday hours not in config (official page behind a bot check); fallback window 09:30-22:00.
-- Pre-existing unregistered `tests/resort-operational-status.test.ts` fails on HEAD (1:59 AM PT case); not in the runner.
-- Visitors' browsers with tz data older than BC's 2026 change may show Whistler "Data checked" 1 h early.
-- F12: no SNOTEL depth floor (accepted gap).
+- Shadow transfer dropped: prod already holds every day the final-build shadow recorded (both started 2026-12-14),
+  and the transfer copies only days prod lacks.
+- AI summaries changed input (snow bands, `wordingStyle`): one cache regeneration per resort and scenario after
+  deploy, no extra calls per summary. Not exercised with a real model locally (billed calls off).
+- P12 minors on the board §4 (history road rows lack `chainsLevel`, no test for `a152fbc`, "limited, all lifts
+  running", half counts as "most").
+- P13 rebase onto `73263e2` may conflict in the advisor and status files the release changed.
 
 ## Resume instructions
-- Read: this file, `docs/website/10-day-status-scenarios.md`, the ledger `progress.md` above.
-- Verify (in is-stevens-open, Node 24.24 via nvm): `git log --oneline -3` (tip `f4bfbff`); `npm run build`
-  (159 tests pass); `npm run lint` (305).
-- Server: `AI_SUMMARY_ENABLED=false COMMUTE_ENABLED=false PORT=3001 ALLOWED_RESORT_KEYS=stevens-pass,crystal-mountain,summit-snoqualmie,white-pass,mt-baker,whistler-blackcomb node dist/core/server.js`
-  then `curl localhost:3001/api/v2/status?resortKey=<key>`.
-- Background work: none.
+- Read: `docs/progress/board.md`, the P13 plan above, is-stevens-open `docs/history-db.md` ("Rollout and rollback").
+- Verify: `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open fetch -q && git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open rev-parse origin/main`
+  (`73263e2...`); `heroku releases -n 3 -a is-stevens-pass-open`; `curl -s https://resortstatus.com/health`.
+- Background work: shadow :3002 (`is-stevens-open-shadow` at `73263e2`, history on, `resortstatus_dev`), kept until
+  the 2026-12-17 report; :3001 (`is-stevens-open-batch2` at `5c41218`, history off). Both started by Claude.

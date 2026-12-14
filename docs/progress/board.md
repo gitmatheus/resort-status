@@ -1,6 +1,6 @@
 # ResortStatus work board
 
-**Last updated:** 2026-12-14 11:08 PST · Prod: **v335 = `5c41218`** = `origin/main` (deployed 00:04, smoke test OK 00:08, merged to main)
+**Last updated:** 2026-12-14 12:30 PST · Prod: **v337 = `73263e2`** = `origin/main` (deployed v336 12:18, `HISTORY_ENABLED=true` v337 12:22, smoke test OK 12:26)
 
 One view of all work: every plan, what it contains, where it stands, what is open, and what waits on the owner.
 Detail lives in each plan's own **Progress** table (start, finish, duration per task). This board links to them.
@@ -15,8 +15,8 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 
 | What | State | Next action | Who |
 |---|---|---|---|
-| P12 History DB release | Shipped-pending: `release/2026-12-14-history-db` = `73263e2` (pushed 11:06), on `5c41218`, 36 commits | Owner: deploy, merge, `HISTORY_ENABLED=true` (steps in chat 2026-12-14). Local shadow :3002 runs `73263e2` since 11:06 | Owner |
-| P13 Unified rules `DayStatus` (roadmap step 2) | Paused for the P12 release; Task R implemented 00:31, not reviewed or committed | Review + commit Task R, then DS2b: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
+| P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
+| P13 Unified rules `DayStatus` (roadmap step 2) | Resumes now (P12 released); Task R implemented 00:31, not reviewed or committed | Rebase onto `73263e2`, review + commit Task R, then DS2b: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
 
 ## 2. Plans
 
@@ -33,9 +33,9 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P09 | Localhost-flawless / outside-hours batch (no plan file; ledger `2026-12-10-localhost-flawless`) | Closed for the day, opens today, D1-D7 | Done | n/a | main |
 | P10 | Batch 2 owner decisions (ledger `2026-12-13-batch2-owner-decisions`) | Closed-for-day headline, night line, "Planned to open today" (D16) | Done (v335) | n/a | main |
 | P11 | Crystal pre-open AI + snow-first (no plan file; owner decisions 2026-12-13) | Crystal summary before open; great snow outweighs minor road warnings | Done (v335) | n/a | main |
-| P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Shipped-pending: rebased as `release/2026-12-14-history-db` = `73263e2` (2026-12-14 11:06). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost :3003 OK | Deploy + migrate, flags (§5). Postgres already provisioned | `release/2026-12-14-history-db` (pushed; not in main) |
-| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4 done; Task R implemented, review pending | Review Task R, DS2b, then Task 0 | `feat/unified-day-status` off `5c41218` |
-| P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Waits on P12 deploy (G21) | n/a |
+| P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Done, recording (v336 `73263e2` 2026-12-14 12:18; `HISTORY_ENABLED=true` v337 12:22). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost and prod smoke OK | Go-live report 2026-12-17, then consumers flag (§5). Transfer skipped (copies nothing, see §5) | main |
+| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4 done; Task R implemented, review pending | Rebase onto `73263e2`, review Task R, DS2b, then Task 0 | `feat/unified-day-status` off `5c41218` (rebase pending) |
+| P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Unblocked by P12 deploy (G21); after P12 consumers go on | n/a |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
 
@@ -44,7 +44,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | 1 | Owner decisions §6 #1 (unify rules first) | Done 2026-12-13 | n/a |
 | 1b | Owner decisions §6 #2-12 (call shape, trigger, model, budget, vetoes, shadow, go-live) | Not started | n/a |
 | 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task R implemented, review pending) | DS2b after Task R review |
-| 3 | Record advisor decision + rule trace in the history DB (shadow data) | Not started | P12 live, P13 |
+| 3 | Record advisor decision + rule trace in the history DB (shadow data) | Not started | P12 live (done 2026-12-14), P13 |
 | 4 | AI decider in shadow (W1-W6) | Not started | 1b, 2, 3 |
 | 5 | Go live per question group (W7-W8) | Not started | 4 + go-live gates |
 
@@ -65,27 +65,32 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 
 ## 5. Waiting on the owner
 
-Checked 2026-12-14 00:19 against git (`origin/main`), Heroku (`is-stevens-pass-open`: releases, add-ons, non-secret config, secrets as SET/UNSET only), the code on `main` and the SDD ledgers.
+Checked 2026-12-14 12:24 against git (`origin/main`), Heroku (`is-stevens-pass-open`: releases, add-ons, non-secret config, secrets as SET/UNSET only), the code on `main` and the SDD ledgers.
 
 | Item | Plan | Evidence today | Steps |
 |---|---|---|---|
-| History DB go-live | P12 | `release/2026-12-14-history-db` = `73263e2` pushed, 36 commits on `5c41218`; Heroku Postgres Essential-0 attached, unused; flags UNSET; `Procfile` has `release: npm run migrate` | Claude side done 2026-12-14 11:06 (rebase, gates, reviews, localhost, shadow on `73263e2`). Owner: deploy it (flags off; release phase migrates 001-003), merge to `main`, then OK `HISTORY_ENABLED=true`; after ≥ 3 shadow days: go-live report, optional transfer, then `HISTORY_CONSUMERS_ENABLED=true` (runbook `docs/history-db.md` "Rollout and rollback") |
+| History DB go-live report | P12 | Recording since 2026-12-14 12:22 PST (v337). The report excuses time before the recorder started, so today's partial day does not fail coverage. `--days` counts back from today, and today is shown but not gated | **On 2026-12-17 (morning or later)**, from `is-stevens-open-histrel` (built): `DATABASE_URL=$(heroku config:get DATABASE_URL -a is-stevens-pass-open) npm run history:report -- --days 4 --health-url https://resortstatus.com/health` (gates 12-14, 12-15, 12-16). Exit 0 = PASS. Paste the output to Claude. Optional early sanity check on 2026-12-15 with `--days 2` |
+| History consumers on | P12 | Waits on the PASS above | `heroku config:set HISTORY_CONSUMERS_ENABLED=true -a is-stevens-pass-open` (or OK Claude to set it). Rollback: `heroku config:unset HISTORY_CONSUMERS_ENABLED -a is-stevens-pass-open` |
 | AI decider decisions §6 #2-12 | Roadmap 1b | 07 §6: only #1 decided | Asked one at a time when P13 nears its end (needed before roadmap step 4) |
 | DS2b: road "now" when the main approach is closed but another is open | P13 | Coming after Task R | One question, options from the research |
 
-**Closed by this check:** `REDDIT_EXTERNAL_KEY` rotated (owner confirmed 2026-12-14); merge of `release/2026-12-14-snow-first` (`origin/main` = `5c41218`); Whistler unhide (live); `NODE_ENV=production` (verified); `REDDIT_OAUTH_SETUP_ENABLED` unset (verified); `HEROKU_API_KEY` not set on the app (nothing to narrow there); DriveBC N-1 and N-2 (shipped); P13 plan review (owner chose subagent-driven execution); Postgres provisioning (done). `AI_SUMMARY_MODEL`, `_MAX_TOKENS`, `_TIMEOUT_MS` unset (defaults apply, as intended).
+**Closed 2026-12-14 12:24:** P12 deploy (v336 `73263e2`, migrations applied), merge to `main` (`origin/main` = `73263e2`, fast-forward), `HISTORY_ENABLED=true` (v337). **Dropped:** shadow transfer. It copies only days prod has no data on, and the shadow switched to the final build on 2026-12-14, the same day prod started recording, so it would copy nothing.
+
+**Closed by the 00:19 check:** `REDDIT_EXTERNAL_KEY` rotated (owner confirmed 2026-12-14); merge of `release/2026-12-14-snow-first` (`origin/main` = `5c41218`); Whistler unhide (live); `NODE_ENV=production` (verified); `REDDIT_OAUTH_SETUP_ENABLED` unset (verified); `HEROKU_API_KEY` not set on the app (nothing to narrow there); DriveBC N-1 and N-2 (shipped); P13 plan review (owner chose subagent-driven execution); Postgres provisioning (done). `AI_SUMMARY_MODEL`, `_MAX_TOKENS`, `_TIMEOUT_MS` unset (defaults apply, as intended).
 
 ## 6. Releases
 
 | Release | Commit | Date | Contains |
 |---|---|---|---|
-| (next) | `73263e2` | not deployed | P12 History DB (flags off), advisor lift share and snow amounts in words (no numbers, no em dashes), finalize uses the live lift window |
-| v335 | `5c41218` | 2026-12-14 00:04 | **Prod.** P10 + P11 (batch 2, Crystal pre-open AI, snow-first) |
+| v337 | `73263e2` | 2026-12-14 12:22 | **Prod.** Config only: `HISTORY_ENABLED=true` (recorder on, consumers off) |
+| v336 | `73263e2` | 2026-12-14 12:18 | P12 History DB (migrations 001-003), advisor lift share and snow amounts in words (no numbers, no em dashes), finalize uses the live lift window. Prod smoke 12:26: 6 resorts, 0 snow numbers, 0 lift counts, 0 em dashes; logs 0 errors |
+| v335 | `5c41218` | 2026-12-14 00:04 | P10 + P11 (batch 2, Crystal pre-open AI, snow-first) |
 | v334 | `0ec137a` | 2026-12-12 17:40 | Previous |
 
 ## 7. Housekeeping
 
-- `docs/progress/checkpoint.md` and `history.md` are stale (stop at 2026-12-11).
+- Local servers: shadow :3002 (`73263e2`, history on) kept as a cross-check until the 2026-12-17 report, then stopped. :3001 (batch2 at `5c41218`) kept for P13. :3003 stopped 12:25.
+- Worktree `is-stevens-open-histrel` and branch `release/2026-12-14-history-db` can be removed after the go-live report (merged).
 - Stale plan headers: P06 "NOT STARTED", P07 "NOT STARTED", P08 "IN PROGRESS"; no plan's checkboxes were ever ticked (status above comes from git + ledgers, audited 2026-12-14).
 - `RESORT_ALERT_MT_BAKER` is set to an empty value on Heroku (shows nothing); can be unset.
 - Old branches: `fix/warmup-gap` (likely superseded by `8bae5ca`), `onboard-white-pass` (abandoned, remote gone).
