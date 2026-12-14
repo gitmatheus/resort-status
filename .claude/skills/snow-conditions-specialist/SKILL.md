@@ -86,12 +86,34 @@ When measurements show heavy snow but forecast says rain:
 - Freezing level may be rising. Surface could transition from snow to rain.
 - AI should flag the transition risk
 
+## Snow Amounts in Words (owner decision 2026-12-14)
+
+The advisor (deterministic lines and AI prose) never shows absolute snow numbers: the snow tiles own the numbers, and a second copy drifts from them. Text names the band instead. Single source of truth: `src/advisor/snow-words.ts` in the server repo.
+
+| Band | Amount (in) | Example wordings |
+|---|---|---|
+| none | 0 | no new snow, nothing new |
+| trace | under 1 | a trace, a dusting (never "fresh") |
+| light | 1 to under 3 | a light refresh, a little new snow |
+| good | 3 to under 6 | a few inches, a solid refresh |
+| great | 6 to under 12 | plenty of new snow, a deep refresh |
+| huge | 12 and up | a big dump, loads of new snow |
+
+Snow falling now (inches per hour): light (under 0.5), steady (0.5 to under 1), heavy (1 to under 2), very heavy (2 and up).
+
+Boundaries are the advisor's own snow-rule thresholds (trace under 1, light 1-3, good 3-6, great 6+), so words and decisions agree.
+
+- Fidelity: a wording must stay inside its band. Never stretch a band up or down.
+- Variety: never repeat one stock phrase. Deterministic lines rotate equivalent wordings by resort-local day (stable within a day); the AI gets the band labels (`snow.*Band`) and must pick a different natural phrasing of the same band from one summary to the next.
+- No digits and no em dashes in any snow wording.
+
 ## Forbidden Assumptions
 
 - Never reference provider names (NOHRSC, WRH, Synoptic, NOAA) in any output
 - Never assume snowfall at one elevation applies uniformly across the mountain
 - Never treat forecast snow as equivalent to measured snow for today's assessment
 - Never state a specific snow-to-liquid ratio in user-facing text
+- Never state a snow amount as a number in advisor text (name the band, see above)
 - Never infer snow quality from temperature alone without precipitation data
 
 ## How to Use This Skill
