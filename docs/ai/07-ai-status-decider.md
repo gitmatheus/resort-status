@@ -521,7 +521,7 @@ Follows [03](03-eval-plan.md): owner sign-off on inputs and grading, no billed r
 
 ## 6. Decisions the owner must make
 
-1. **Build the unified rules `DayStatus` before the AI?** Options: (a) yes, then the AI on top; (b) go straight to the AI. **Recommend (a):** it fixes tonight's contradiction classes for $0, and it is the veto and fallback the AI needs.
+1. **Build the unified rules `DayStatus` before the AI?** Options: (a) yes, then the AI on top; (b) go straight to the AI. **Recommend (a):** it fixes tonight's contradiction classes for $0, and it is the veto and fallback the AI needs. **DECIDED 2026-12-13: (a), "that's the guideline."** See §7 for the snow-first rule and raw-data excerpts decided with it.
 2. **Call shape.** (A) one call per resort; (B) road unit + resort unit; (C) now + tomorrow units. **Recommend A:** about $1/month more than B on Haiku, with one prompt and one schema to test.
 3. **Trigger.** (a) every scheduler tick; (b) on normalized change; (c) on change + published-hour boundaries, 15-minute debounce. **Recommend (c):** about 6× cheaper than (a), and time-based answers still update at boundaries.
 4. **Primary model.** Haiku 5.5 / Sonnet 5.5 / Opus 5.5. **Recommend Haiku 5.5 at `low`:** the only one that fits the $25 cap as primary.
@@ -533,3 +533,25 @@ Follows [03](03-eval-plan.md): owner sign-off on inputs and grading, no billed r
 10. **Shadow storage.** (a) production history DB; (b) logs only. **Recommend (a):** logs can't be replayed into an eval, and the history DB is needed for "was open today" anyway. This needs your authorization for the production database.
 11. **AI summary.** (a) keep it as a separate call that reads `DayStatus`; (b) merge it into the decider call. **Recommend (a) for now:** a prose failure must not take the status answers down with it, and the summary costs about $1/month.
 12. **Go-live order.** Per question group, lowest risk first ("was/will open today", then "open now", then the road), or all at once. **Recommend per group.**
+
+## 7. Decided 2026-12-13 (with §6 #1)
+
+### 7.1 Snow-first weighting (unified rules and AI guidelines)
+
+Owner, after Stevens' opening day (2026-12-13: heavy snow, eastbound chains required except AWD 06:20-12:00, traction advised after; NWS Winter Weather Advisory, Moderate; 5 of 14 lifts, 29% terrain from 09:00): "think this text as a skier or snowboarder that loves snow." Great snow carries more weight than a pass restriction a prepared driver handles.
+
+- On a great snow day, with the road open (not closed or partial, no active closure alert), these are **minor** and do not cap the decision: traction tires advised, chains required **except AWD**, winter weather advisory. The text says so plainly ("chains or AWD on the pass, drive safe; worth the drive").
+- **Chains required on all vehicles** (no AWD exemption) still caps at Probably Yes.
+- Closed or partial road, and active closure alerts, still win (veto list V1-V3 unchanged).
+- Ops still count: the Stevens case reads **Probably Yes** (great snow, partial ops), with support text naming the chains/AWD requirement and the lift count. Full ops on the same day reads **Go**.
+- Today's code: `applyFrictionModifiers` caps at Probably Yes on any `chainsRequired` or `hasAdvisory` (`AdvisorDecisionEngine.ts`). The rule needs the AWD exemption as its own field (WSDOT text: "Chains required on all vehicles except all wheel drive"), per direction (the eastbound restriction is the Seattle-side drive).
+- Open question for the unified rules: before lifts report (terrain 0%, lifts Scheduled), ops read "limited", which turns a great snow day into "mixed" (Your Call). Replaying Stevens at 10:00 with the recorded inputs gives Probably Yes, so the Your Call seen on 2026-12-13 most likely came from that early window. Not proven: advisor decisions are not stored. Record decision + rule trace in the history DB (it is also the decider's shadow data).
+
+### 7.2 Raw source excerpts for the AI
+
+Owner asked whether the AI should see at least partial raw data. Answer: yes, as bounded excerpts, not whole pages.
+
+- Per source, about 1,500 characters: WSDOT pass text verbatim, NWS alert WHAT/WHEN/IMPACTS, lift names with status, snow report lines, resort banners.
+- Cost is small: about 3k extra input tokens, about $0.0003 per Haiku 5.5 call [ESTIMATE].
+- Same guards as §3.6: delimited data blocks with source ID and fetch time, evidence quotes checked against the allowed source, rules veto. Reddit and webcams stay out.
+
