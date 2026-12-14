@@ -25,8 +25,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 0 | Branch and baseline | Done: branch created 00:20 off `5c41218`, fast-forwarded to `73263e2` (prod v336) 12:28; baseline on `73263e2`: build 191/191, lint 302, golden OK (P12 release gates) | 2026-12-14 00:20 | 2026-12-14 12:28 | n/a (paused for P12) | n/a |
 | R | Approach research: every way in, per resort, from real cases (DS2 caveat) | Done: review approved (1 fix round, re-review clean); `feedCovers` added (ruling); DS2b answered (a) | 2026-12-14 00:20 | 2026-12-14 12:39 | 11 min build + 12:28-12:39 review (paused 00:31-12:28 for P12) | `aad3527`, `2d4980a` |
 | 1 | Parity harness and legacy snapshot | Done: 367 scenarios pinned; review 1 fix round (season-over served page; AI gate 3 shared as `resolveResortClosedGate`), re-review clean | 2026-12-14 12:39 | 2026-12-14 13:17 | 40 min | `8086e45`, `ad47604` |
-| 2 | Types and road answers (R1-R4) | In progress | 2026-12-14 13:17 | | | |
-| 3 | Resort answers (S1-S5) | Pending | | | | |
+| 2 | Types and road answers (R1-R4) | Done: `decideRoad` pure, DS2b `openFrom`; review 1 fix round (closure alert wins over a dead feed, WSDOT chains/traction from text via shared helpers), re-review clean | 2026-12-14 13:17 | 2026-12-14 13:38 | 21 min | `861d31d`, `0b3c563` |
+| 3 | Resort answers (S1-S5) | In progress | 2026-12-14 13:38 | | | |
 | 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | Pending | | | | |
 | 5 | Surface: server status and headline | Pending | | | | |
 | 6 | Surface: page colour | Pending | | | | |
