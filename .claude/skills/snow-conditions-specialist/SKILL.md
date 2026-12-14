@@ -118,7 +118,7 @@ Snow falling now (inches per hour): light (under 0.5), steady (0.5 to under 1), 
 - Variety: never repeat one stock phrase. Deterministic lines rotate the wordings above by resort-local day (stable all day, so a page refresh does not flip words). The AI gets the band labels (`snow.recentSnow24hBand`, `recentSnow6hBand`, `snowingNowBand`, `forecastSnowBand`) and a daily `snow.wordingStyle` (plain, vivid or understated); it writes its own phrase for the band in that tone instead of copying the stock list.
 - Never use "new snow", "fresh" or "powder" wording for a trace: the AI trace check rejects it.
 - No digits and no em dashes in any snow wording.
-- The model input carries bands only: the raw snow amounts are stripped from the conditions JSON the model reads, and the numeric check also rejects spelled-out amounts ("a foot of snow", "a few inches").
+- The model input carries bands only: the raw snow amounts (station and resort-reported) become bands in what the model reads, and the numeric check also rejects spelled-out amounts ("a foot of snow", "a few inches").
 
 ## Forbidden Assumptions
 
