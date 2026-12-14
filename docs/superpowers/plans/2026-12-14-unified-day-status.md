@@ -21,9 +21,9 @@ Times are real local timestamps (`date`), written when a task starts and when it
 
 | Task | Title | Status | Started | Finished | Duration | Commits |
 |---|---|---|---|---|---|---|
-| D | Owner decisions DS1-DS4 | Done (DS2b follows Task R) | 2026-12-14 00:11 | 2026-12-14 00:16 | 5 min | — |
+| D | Owner decisions DS1-DS4 | Done (DS2b follows Task R) | 2026-12-14 00:11 | 2026-12-14 00:16 | 5 min | n/a |
 | 0 | Branch and baseline | Pending | | | | |
-| R | Approach research: every way in, per resort, from real cases (DS2 caveat) | In progress | 2026-12-14 00:20 | | | |
+| R | Approach research: every way in, per resort, from real cases (DS2 caveat) | Implemented (DONE_WITH_CONCERNS: no `feedCovers` field); review pending, paused for the P12 release | 2026-12-14 00:20 | 2026-12-14 00:31 | 11 min | uncommitted in `is-stevens-open-batch2` |
 | 1 | Parity harness and legacy snapshot | Pending | | | | |
 | 2 | Types and road answers (R1-R4) | Pending | | | | |
 | 3 | Resort answers (S1-S5) | Pending | | | | |

@@ -1,6 +1,6 @@
 # ResortStatus work board
 
-**Last updated:** 2026-12-14 00:19 PST · Prod: **v335 = `5c41218`** = `origin/main` (deployed 00:04, smoke test OK 00:08, merged to main)
+**Last updated:** 2026-12-14 11:08 PST · Prod: **v335 = `5c41218`** = `origin/main` (deployed 00:04, smoke test OK 00:08, merged to main)
 
 One view of all work: every plan, what it contains, where it stands, what is open, and what waits on the owner.
 Detail lives in each plan's own **Progress** table (start, finish, duration per task). This board links to them.
@@ -15,7 +15,8 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 
 | What | State | Next action | Who |
 |---|---|---|---|
-| P13 Unified rules `DayStatus` (roadmap step 2) | Executing (subagent-driven); Task R started 00:20 | Task R (road approaches research) running; then DS2b: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
+| P12 History DB release | Shipped-pending: `release/2026-12-14-history-db` = `73263e2` (pushed 11:06), on `5c41218`, 36 commits | Owner: deploy, merge, `HISTORY_ENABLED=true` (steps in chat 2026-12-14). Local shadow :3002 runs `73263e2` since 11:06 | Owner |
+| P13 Unified rules `DayStatus` (roadmap step 2) | Paused for the P12 release; Task R implemented 00:31, not reviewed or committed | Review + commit Task R, then DS2b: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
 
 ## 2. Plans
 
@@ -29,20 +30,20 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P06 | [WA accuracy fixes (Plan A)](../superpowers/plans/2026-12-10-wa-accuracy-fixes.md) | WA validation report fixes | Done (`5a7ff9a..6f61cac`) | Plan header says "NOT STARTED" (stale) | main |
 | P07 | [Whistler Canada weather (Plan B)](../superpowers/plans/2026-12-10-whistler-slice4-canada-weather.md) | ECCC/GeoMet weather for Whistler | Done (`f8b00ca..8d9489f`) | Minors (§4); header stale | main |
 | P08 | [Whistler DriveBC (Plan C)](../superpowers/plans/2026-12-10-whistler-slice5-drivebc.md) | DriveBC roads, cameras for Whistler | Done (`516ffca..6d6dc61`); owner notes N-1 (one merged road-warning notice, `6773832`) and N-2 (Google Maps source label, accessible link names) shipped | Hwy 99 URL, camera licence | main |
-| P09 | Localhost-flawless / outside-hours batch (no plan file; ledger `2026-12-10-localhost-flawless`) | Closed for the day, opens today, D1-D7 | Done | — | main |
-| P10 | Batch 2 owner decisions (ledger `2026-12-13-batch2-owner-decisions`) | Closed-for-day headline, night line, "Planned to open today" (D16) | Done (v335) | — | main |
-| P11 | Crystal pre-open AI + snow-first (no plan file; owner decisions 2026-12-13) | Crystal summary before open; great snow outweighs minor road warnings | Done (v335) | — | main |
-| P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Shipped-pending (`8ee284b`, all 11 tasks + final review) | Rebase onto `5c41218`, go-live gate, deploy + migrate, flags (§5). Postgres already provisioned | `feat/history-db` (diverged; not in main) |
-| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | Planned; decisions DS1-DS4 done | Task R (approach research), then Task 0 | `feat/unified-day-status` off `5c41218` |
-| P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Waits on P12 deploy (G21) | — |
+| P09 | Localhost-flawless / outside-hours batch (no plan file; ledger `2026-12-10-localhost-flawless`) | Closed for the day, opens today, D1-D7 | Done | n/a | main |
+| P10 | Batch 2 owner decisions (ledger `2026-12-13-batch2-owner-decisions`) | Closed-for-day headline, night line, "Planned to open today" (D16) | Done (v335) | n/a | main |
+| P11 | Crystal pre-open AI + snow-first (no plan file; owner decisions 2026-12-13) | Crystal summary before open; great snow outweighs minor road warnings | Done (v335) | n/a | main |
+| P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Shipped-pending: rebased as `release/2026-12-14-history-db` = `73263e2` (2026-12-14 11:06). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost :3003 OK | Deploy + migrate, flags (§5). Postgres already provisioned | `release/2026-12-14-history-db` (pushed; not in main) |
+| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4 done; Task R implemented, review pending | Review Task R, DS2b, then Task 0 | `feat/unified-day-status` off `5c41218` |
+| P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Waits on P12 deploy (G21) | n/a |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
 
 | Step | Work | Status | Depends on |
 |---|---|---|---|
-| 1 | Owner decisions §6 #1 (unify rules first) | Done 2026-12-13 | — |
-| 1b | Owner decisions §6 #2-12 (call shape, trigger, model, budget, vetoes, shadow, go-live) | Not started | — |
-| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task R) | DS2b after Task R |
+| 1 | Owner decisions §6 #1 (unify rules first) | Done 2026-12-13 | n/a |
+| 1b | Owner decisions §6 #2-12 (call shape, trigger, model, budget, vetoes, shadow, go-live) | Not started | n/a |
+| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task R implemented, review pending) | DS2b after Task R review |
 | 3 | Record advisor decision + rule trace in the history DB (shadow data) | Not started | P12 live, P13 |
 | 4 | AI decider in shadow (W1-W6) | Not started | 1b, 2, 3 |
 | 5 | Go live per question group (W7-W8) | Not started | 4 + go-live gates |
@@ -59,6 +60,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 - **P10:** Thu/Fri 16:00-16:30 gap; headline copy M-1; restart inside the night window reads OPERATING; no night line on a partial/unknown road (→ P13).
 - **P11:** DriveBC free-text descriptions mostly read chains as all vehicles (safe side, accepted).
 - **Unplanned:** White Pass lift feed frozen at night reads OPERATING (seen v335 00:08; 07 §5.3 "frozen feed"); candidate for P13 inputs (staleness) or its own fix.
+- **P12 release (2026-12-14):** history road rows lack `chainsLevel` (lives on the services road summary, not core `RoadStatus`; rebase review M-3); `a152fbc` (status cache reads the status as served) has no dedicated test; "limited, all lifts running" can show together; half the lifts counts as "most". Fixed in the release: `tests/status-late-arrival.test.ts` failed during the 5-min-TTL morning peak (test fake only, prod code unchanged, also failed on `5c41218`).
 - **P12:** final-review minors (hostless URL treated local, sticky `/health` `lastErrorCode`, `HISTORY_MIGRATE=skip` warning, DOMAINS duplicate); owner questions: on-hold lifts line, 320 px verdict-pill overflow.
 
 ## 5. Waiting on the owner
@@ -67,7 +69,7 @@ Checked 2026-12-14 00:19 against git (`origin/main`), Heroku (`is-stevens-pass-o
 
 | Item | Plan | Evidence today | Steps |
 |---|---|---|---|
-| History DB go-live | P12 | `feat/history-db` (`8ee284b`) not in `main` (36 commits ahead, 24 behind `5c41218`); Heroku Postgres Essential-0 attached, unused; flags UNSET; `Procfile` on the branch has `release: npm run migrate` | Claude: rebase onto `5c41218` as `release/2026-12-14-history-db`, gates, localhost, restart the local shadow on that exact build. Owner: deploy it (flags off; release phase migrates 001-003), merge to `main`, then OK `HISTORY_ENABLED=true`; after ≥ 3 shadow days: go-live report, optional transfer, then `HISTORY_CONSUMERS_ENABLED=true` (runbook `docs/history-db.md` "Rollout and rollback") |
+| History DB go-live | P12 | `release/2026-12-14-history-db` = `73263e2` pushed, 36 commits on `5c41218`; Heroku Postgres Essential-0 attached, unused; flags UNSET; `Procfile` has `release: npm run migrate` | Claude side done 2026-12-14 11:06 (rebase, gates, reviews, localhost, shadow on `73263e2`). Owner: deploy it (flags off; release phase migrates 001-003), merge to `main`, then OK `HISTORY_ENABLED=true`; after ≥ 3 shadow days: go-live report, optional transfer, then `HISTORY_CONSUMERS_ENABLED=true` (runbook `docs/history-db.md` "Rollout and rollback") |
 | AI decider decisions §6 #2-12 | Roadmap 1b | 07 §6: only #1 decided | Asked one at a time when P13 nears its end (needed before roadmap step 4) |
 | DS2b: road "now" when the main approach is closed but another is open | P13 | Coming after Task R | One question, options from the research |
 
@@ -77,6 +79,7 @@ Checked 2026-12-14 00:19 against git (`origin/main`), Heroku (`is-stevens-pass-o
 
 | Release | Commit | Date | Contains |
 |---|---|---|---|
+| (next) | `73263e2` | not deployed | P12 History DB (flags off), advisor lift share and snow amounts in words (no numbers, no em dashes), finalize uses the live lift window |
 | v335 | `5c41218` | 2026-12-14 00:04 | **Prod.** P10 + P11 (batch 2, Crystal pre-open AI, snow-first) |
 | v334 | `0ec137a` | 2026-12-12 17:40 | Previous |
 
