@@ -26,8 +26,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | R | Approach research: every way in, per resort, from real cases (DS2 caveat) | Done: review approved (1 fix round, re-review clean); `feedCovers` added (ruling); DS2b answered (a) | 2026-12-14 00:20 | 2026-12-14 12:39 | 11 min build + 12:28-12:39 review (paused 00:31-12:28 for P12) | `aad3527`, `2d4980a` |
 | 1 | Parity harness and legacy snapshot | Done: 367 scenarios pinned; review 1 fix round (season-over served page; AI gate 3 shared as `resolveResortClosedGate`), re-review clean | 2026-12-14 12:39 | 2026-12-14 13:17 | 40 min | `8086e45`, `ad47604` |
 | 2 | Types and road answers (R1-R4) | Done: `decideRoad` pure, DS2b `openFrom`; review 1 fix round (closure alert wins over a dead feed, WSDOT chains/traction from text via shared helpers), re-review clean | 2026-12-14 13:17 | 2026-12-14 13:38 | 21 min | `861d31d`, `0b3c563` |
-| 3 | Resort answers (S1-S5) | In progress | 2026-12-14 13:38 | | | |
-| 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | Pending | | | | |
+| 3 | Resort answers (S1-S5) | Done: `decideResort` pure; review 1 fix round (A8 scheduled lifts OPEN, V3 OPEN override wins over a dead feed, no night on a closed day, S3 unknown for a pending night start), re-review clean | 2026-12-14 13:38 | 2026-12-14 14:00 | 22 min | `eddac8d`, `f9d1893` |
+| 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | In progress | 2026-12-14 14:00 | | | |
 | 5 | Surface: server status and headline | Pending | | | | |
 | 6 | Surface: page colour | Pending | | | | |
 | 7 | Surface: Travel tile and road action button | Pending | | | | |
@@ -297,20 +297,22 @@ A closure is never neutralised by staleness (rows 3-6 come before rows 7-8).
 |---|---|---|---|
 | 1 | override SEASON_OVER | SEASON_OVER | `S1_OVERRIDE_SEASON_OVER` |
 | 2 | override CLOSED | CLOSED_TODAY | `S1_OVERRIDE_CLOSED` |
+| 2b | override OPEN and (`effectiveResort` null or `.error`, or operating not evaluated) | OPEN | `S1_OVERRIDE_OPEN` (V3: overrides are final; review ruling 2026-12-14, replaces row 12) |
 | 3 | `effectiveResort` null or `.error` | UNKNOWN | `S1_NO_FEED` |
 | 4 | reason PRE_SEASON | PRE_SEASON | `S1_STATED_PRE_SEASON` |
 | 5 | reason CLOSED_TODAY | CLOSED_TODAY | `S1_STATED_CLOSED_TODAY` |
 | 6 | `tubingOnly` | TUBING_ONLY | `S1_TUBING_ONLY` |
 | 7 | reason OPERATING, liftsOpen > 0 | OPEN | `S1_LIFTS_RUNNING` |
 | 8 | reason OPERATING, liftsOpen 0, liftsOnHold > 0 | ON_HOLD | `S1_LIFTS_ON_HOLD` |
+| 8b | reason OPERATING, none open or on hold, `liftsScheduled` > 0 | OPEN | `S1_LIFTS_SCHEDULED` (A8 delayed opening: scheduled counts as not closed; review ruling 2026-12-14) |
 | 9 | reason OUTSIDE_HOURS | CLOSED_FOR_DAY | `S1_DAY_OVER` |
 | 10 | reason PENDING_HOURS and `nightStartPending` | NIGHT_SCHEDULED | `S1_NIGHT_START` |
 | 11 | reason PENDING_HOURS and `opensTodayHeadline` | NOT_YET_OPEN | `S1_PLANNED_TODAY` |
-| 12 | override OPEN and operating not evaluated | OPEN | `S1_OVERRIDE_OPEN` |
 | 13 | reason PENDING_HOURS otherwise | UNKNOWN | `S1_BEFORE_OPEN_NO_EVIDENCE` |
 | 14 | reason FORCED_CLOSED | CLOSED | `S1_OUTSIDE_WINDOW` |
 | 15 | reason NO_LIFTS_OPEN or TERRAIN_ZERO | NO_LIFTS_RUNNING | `S1_NO_LIFTS` |
-| 16 | reason DATA_STALE, MISSING_LIFTS or MISSING_TERRAIN | UNKNOWN | `S1_DATA_<REASON>` |
+| 16 | reason DATA_STALE, MISSING_LIFTS or MISSING_TERRAIN | UNKNOWN | `S1_DATA_STALE`, `S1_DATA_MISSING_LIFTS`, `S1_DATA_MISSING_TERRAIN` |
+| 17 | otherwise (e.g. OPERATING with lifts in other statuses) | UNKNOWN | `S1_UNKNOWN` |
 
 **S2, will open today:**
 - S1 OPEN or ON_HOLD → ALREADY_OPEN (`S2_ALREADY_OPEN`).
@@ -320,7 +322,7 @@ A closure is never neutralised by staleness (rows 3-6 come before rows 7-8).
 
 **S3, was open today:**
 - `trackerToday?.firstRunAt` set → YES_RAN (`S3_TRACKER_RAN`).
-- S1 NOT_YET_OPEN or NIGHT_SCHEDULED with no run recorded → NOT_YET (`S3_NOT_YET`).
+- S1 NOT_YET_OPEN with no run recorded → NOT_YET (`S3_NOT_YET`). NIGHT_SCHEDULED with no run is UNKNOWN: the day session may have run before a restart (review ruling 2026-12-14).
 - Otherwise UNKNOWN (`S3_UNKNOWN`). Never "did not run": the tracker is wiped on restart (V7, D7).
 
 **S4, tomorrow:**
@@ -331,6 +333,7 @@ A closure is never neutralised by staleness (rows 3-6 come before rows 7-8).
 
 **S5, night:**
 - Today has no night session (`!hasNightSkiing(resolveDayScheduling(scheduling, now))`) → NONE_TODAY (`S5_NO_NIGHT_TODAY`).
+- S1 CLOSED_TODAY, SEASON_OVER or PRE_SEASON → NONE_TODAY (`S5_CLOSED_TODAY`); S1 rule `S1_NO_FEED` → UNKNOWN (`S5_NO_FEED`) (review ruling 2026-12-14).
 - `nightStartPending` → LATER_TODAY (`S5_NIGHT_START`).
 - Now inside `nightSkiWindow` and S1 OPEN or ON_HOLD → RUNNING (`S5_RUNNING`).
 - Now before the night window start → LATER_TODAY (`S5_LATER`).
@@ -398,6 +401,7 @@ Each surface task follows the same five steps:
     - R1 CLOSED or ONE_DIRECTION_CLOSED, or RESTRICTIONS with `constraint` partial or advisory → resort open ? ROAD_PARTIAL_RESORT_OPEN : CLOSED (legacy rules 3, 4, 5 and 7 give the same pair).
     - Resort not open → OPEN_NO_SNOW.
     - Otherwise OPEN. Chains, traction or "Restrictions" alone keep OPEN, as legacy does.
+- Intended change (V3, Task 3 review ruling 2026-12-14): an OPEN override with no lift feed (null, error or not evaluated) gives status OPEN when the road is not closed, where legacy gives UNKNOWN (legacy page colour is already green). Add a parity scenario for it and list it as an intended difference, not a parity failure.
 - Commit: `feat(day-status): status and headline read DayStatus`.
 
 **Task 6, page colour.**
