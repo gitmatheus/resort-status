@@ -16,7 +16,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | What | State | Next action | Who |
 |---|---|---|---|
 | P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
-| P13 Unified rules `DayStatus` (roadmap step 2) | In progress: branch on `73263e2`; Tasks 0, R, 1-5 done (Task 5: status and headline read DayStatus in `on` mode, `29bf8d3`); branch pushed | Task 6 (page colour reads DayStatus): [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
+| P13 Unified rules `DayStatus` (roadmap step 2) | In progress: branch on `73263e2`; Tasks 0, R, 1-6 done (Task 6: page colour reads DayStatus, `f991f24`); branch pushed | Task 7 (Travel tile and road action read DayStatus): [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
 
 ## 2. Plans
 
@@ -34,7 +34,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P10 | Batch 2 owner decisions (ledger `2026-12-13-batch2-owner-decisions`) | Closed-for-day headline, night line, "Planned to open today" (D16) | Done (v335) | n/a | main |
 | P11 | Crystal pre-open AI + snow-first (no plan file; owner decisions 2026-12-13) | Crystal summary before open; great snow outweighs minor road warnings | Done (v335) | n/a | main |
 | P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Done, recording (v336 `73263e2` 2026-12-14 12:18; `HISTORY_ENABLED=true` v337 12:22). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost and prod smoke OK | Go-live report 2026-12-17, then consumers flag (§5). Transfer skipped (copies nothing, see §5) | main |
-| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4, DS2b, Tasks 0, R, 1-5 done | Task 6, then Tasks 7-10 | `feat/unified-day-status` on `73263e2` (pushed) |
+| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4, DS2b, Tasks 0, R, 1-6 done | Task 7, then Tasks 8-10 | `feat/unified-day-status` on `73263e2` (pushed) |
 | P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Unblocked by P12 deploy (G21); after P12 consumers go on | n/a |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
@@ -43,7 +43,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 |---|---|---|---|
 | 1 | Owner decisions §6 #1 (unify rules first) | Done 2026-12-13 | n/a |
 | 1b | Owner decisions §6 #2-12 (call shape, trigger, model, budget, vetoes, shadow, go-live) | Not started | n/a |
-| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task 5 done, Task 6 next) | n/a |
+| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task 6 done, Task 7 next) | n/a |
 | 3 | Record advisor decision + rule trace in the history DB (shadow data) | Not started | P12 live (done 2026-12-14), P13 |
 | 4 | AI decider in shadow (W1-W6) | Not started | 1b, 2, 3 |
 | 5 | Go live per question group (W7-W8) | Not started | 4 + go-live gates |

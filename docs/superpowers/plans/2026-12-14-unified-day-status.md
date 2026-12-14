@@ -29,8 +29,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 3 | Resort answers (S1-S5) | Done: `decideResort` pure; review 1 fix round (A8 scheduled lifts OPEN, V3 OPEN override wins over a dead feed, no night on a closed day, S3 unknown for a pending night start), re-review clean | 2026-12-14 13:38 | 2026-12-14 14:00 | 22 min | `eddac8d`, `f9d1893` |
 | 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | Done: one guarded builder (`computeSafely`), `DAY_STATUS_MODE` default shadow (response omits `surfaces`), AI hash and history untouched, shadow parity equals legacy; review approved first pass | 2026-12-14 14:00 | 2026-12-14 14:22 | 22 min | `a67a4b1` |
 | 5 | Surface: server status and headline | Done | 2026-12-14 14:22 | 2026-12-14 14:51 | 29 min | 29bf8d3 |
-| 6 | Surface: page colour | In progress | 2026-12-14 14:52 | | | |
-| 7 | Surface: Travel tile and road action button | Pending | | | | |
+| 6 | Surface: page colour | Done | 2026-12-14 14:52 | 2026-12-14 15:26 | 34 min | 594943b, f991f24 |
+| 7 | Surface: Travel tile and road action button | In progress | 2026-12-14 15:26 | | | |
 | 8 | Surface: advisor gates and context | Pending | | | | |
 | 9 | Surface: AI-summary gate and road input | Pending | | | | |
 | 10 | Localhost verification, whole-branch review, docs | Pending | | | | |
