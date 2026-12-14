@@ -1,6 +1,6 @@
 # ResortStatus work board
 
-**Last updated:** 2026-12-14 12:30 PST · Prod: **v337 = `73263e2`** = `origin/main` (deployed v336 12:18, `HISTORY_ENABLED=true` v337 12:22, smoke test OK 12:26)
+**Last updated:** 2026-12-14 12:40 PST · Prod: **v337 = `73263e2`** = `origin/main` (deployed v336 12:18, `HISTORY_ENABLED=true` v337 12:22, smoke test OK 12:26)
 
 One view of all work: every plan, what it contains, where it stands, what is open, and what waits on the owner.
 Detail lives in each plan's own **Progress** table (start, finish, duration per task). This board links to them.
@@ -16,7 +16,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | What | State | Next action | Who |
 |---|---|---|---|
 | P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
-| P13 Unified rules `DayStatus` (roadmap step 2) | Resumes now (P12 released); Task R implemented 00:31, not reviewed or committed | Rebase onto `73263e2`, review + commit Task R, then DS2b: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
+| P13 Unified rules `DayStatus` (roadmap step 2) | In progress: branch on `73263e2`; Task 0 and Task R done (`aad3527`, `2d4980a`, review clean); DS2b answered (a) 12:33 | Task 1 (parity harness, legacy snapshot): [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
 
 ## 2. Plans
 
@@ -34,7 +34,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P10 | Batch 2 owner decisions (ledger `2026-12-13-batch2-owner-decisions`) | Closed-for-day headline, night line, "Planned to open today" (D16) | Done (v335) | n/a | main |
 | P11 | Crystal pre-open AI + snow-first (no plan file; owner decisions 2026-12-13) | Crystal summary before open; great snow outweighs minor road warnings | Done (v335) | n/a | main |
 | P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Done, recording (v336 `73263e2` 2026-12-14 12:18; `HISTORY_ENABLED=true` v337 12:22). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost and prod smoke OK | Go-live report 2026-12-17, then consumers flag (§5). Transfer skipped (copies nothing, see §5) | main |
-| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4 done; Task R implemented, review pending | Rebase onto `73263e2`, review Task R, DS2b, then Task 0 | `feat/unified-day-status` off `5c41218` (rebase pending) |
+| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4, DS2b, Task 0, Task R done | Task 1, then Tasks 2-10 | `feat/unified-day-status` on `73263e2` (not pushed) |
 | P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Unblocked by P12 deploy (G21); after P12 consumers go on | n/a |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
@@ -43,7 +43,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 |---|---|---|---|
 | 1 | Owner decisions §6 #1 (unify rules first) | Done 2026-12-13 | n/a |
 | 1b | Owner decisions §6 #2-12 (call shape, trigger, model, budget, vetoes, shadow, go-live) | Not started | n/a |
-| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task R implemented, review pending) | DS2b after Task R review |
+| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task R done, Task 1 next) | n/a |
 | 3 | Record advisor decision + rule trace in the history DB (shadow data) | Not started | P12 live (done 2026-12-14), P13 |
 | 4 | AI decider in shadow (W1-W6) | Not started | 1b, 2, 3 |
 | 5 | Go live per question group (W7-W8) | Not started | 4 + go-live gates |
@@ -72,7 +72,8 @@ Checked 2026-12-14 12:24 against git (`origin/main`), Heroku (`is-stevens-pass-o
 | History DB go-live report | P12 | Recording since 2026-12-14 12:22 PST (v337). The report excuses time before the recorder started, so today's partial day does not fail coverage. `--days` counts back from today, and today is shown but not gated | **On 2026-12-17 (morning or later)**, from `is-stevens-open-histrel` (built): `DATABASE_URL=$(heroku config:get DATABASE_URL -a is-stevens-pass-open) npm run history:report -- --days 4 --health-url https://resortstatus.com/health` (gates 12-14, 12-15, 12-16). Exit 0 = PASS. Paste the output to Claude. Optional early sanity check on 2026-12-15 with `--days 2` |
 | History consumers on | P12 | Waits on the PASS above | `heroku config:set HISTORY_CONSUMERS_ENABLED=true -a is-stevens-pass-open` (or OK Claude to set it). Rollback: `heroku config:unset HISTORY_CONSUMERS_ENABLED -a is-stevens-pass-open` |
 | AI decider decisions §6 #2-12 | Roadmap 1b | 07 §6: only #1 decided | Asked one at a time when P13 nears its end (needed before roadmap step 4) |
-| DS2b: road "now" when the main approach is closed but another is open | P13 | Coming after Task R | One question, options from the research |
+
+**Closed 2026-12-14 12:33:** DS2b answered (a): road stays CLOSED, "Open from <origin>" note only when the other approach is fully covered by the feed and reads open.
 
 **Closed 2026-12-14 12:24:** P12 deploy (v336 `73263e2`, migrations applied), merge to `main` (`origin/main` = `73263e2`, fast-forward), `HISTORY_ENABLED=true` (v337). **Dropped:** shadow transfer. It copies only days prod has no data on, and the shadow switched to the final build on 2026-12-14, the same day prod started recording, so it would copy nothing.
 

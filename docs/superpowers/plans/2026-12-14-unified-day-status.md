@@ -21,9 +21,9 @@ Times are real local timestamps (`date`), written when a task starts and when it
 
 | Task | Title | Status | Started | Finished | Duration | Commits |
 |---|---|---|---|---|---|---|
-| D | Owner decisions DS1-DS4 | Done (DS2b follows Task R) | 2026-12-14 00:11 | 2026-12-14 00:16 | 5 min | n/a |
-| 0 | Branch and baseline | Pending | | | | |
-| R | Approach research: every way in, per resort, from real cases (DS2 caveat) | Implemented (DONE_WITH_CONCERNS: no `feedCovers` field); review pending, paused for the P12 release | 2026-12-14 00:20 | 2026-12-14 00:31 | 11 min | uncommitted in `is-stevens-open-batch2` |
+| D | Owner decisions DS1-DS4 | Done (DS2b answered (a) 2026-12-14 after Task R) | 2026-12-14 00:11 | 2026-12-14 00:16 | 5 min | n/a |
+| 0 | Branch and baseline | Done: branch created 00:20 off `5c41218`, fast-forwarded to `73263e2` (prod v336) 12:28; baseline on `73263e2`: build 191/191, lint 302, golden OK (P12 release gates) | 2026-12-14 00:20 | 2026-12-14 12:28 | n/a (paused for P12) | n/a |
+| R | Approach research: every way in, per resort, from real cases (DS2 caveat) | Done: review approved (1 fix round, re-review clean); `feedCovers` added (ruling); DS2b answered (a) | 2026-12-14 00:20 | 2026-12-14 12:39 | 11 min build + 12:28-12:39 review (paused 00:31-12:28 for P12) | `aad3527`, `2d4980a` |
 | 1 | Parity harness and legacy snapshot | Pending | | | | |
 | 2 | Types and road answers (R1-R4) | Pending | | | | |
 | 3 | Resort answers (S1-S5) | Pending | | | | |
@@ -80,7 +80,7 @@ Other facts the tasks rely on:
 | DS1 | An official closure alert is active but the road feed says open. What does "road now" say? | (a) `CLOSED` everywhere: advisor stops with "road closed per official alert"; (b) a separate level: headline closed, advisor Probably not; (c) keep today's split | (a): matches D15 and veto V1; the alert path is already filtered by corridor and active window | **(a), 2026-12-14** |
 | DS2 | Only one direction is closed. | (a) Toward the resort closed = `CLOSED`; only away from the resort = `ONE_DIRECTION_CLOSED` (yellow, caution); (b) any one direction = `ONE_DIRECTION_CLOSED`; (c) any one direction = `CLOSED` | (a): the same rule for every source; you can't drive in if the inbound side is shut | **(a) with a caveat, 2026-12-14:** "As long as this is about the road and not the resort, inbound closed = road closed." Caveat: some resorts have more than one way in, and one can be open. Example: last season US 2 was closed toward Seattle, but riders from Leavenworth could still reach Stevens. Research real cases for every supported resort and add that as a valid evaluation. That work is Task R plus DS2b. |
 | DS3 | The road is closed but the resort is running. What colour is the page? | (a) partial (yellow), matching the server status; (b) keep green | (a) | **(a), 2026-12-14** |
-| DS2b | After Task R: when the main approach is closed but another approach is open, what does "road now" say, and what do the headline and advisor show? | Options are written from Task R's findings | Set after Task R | Pending (after Task R) |
+| DS2b | After Task R: when the main approach is closed but another approach is open, what does "road now" say, and what do the headline and advisor show? | (a) `CLOSED` + note "Open from <other side>" when the feed fully covers that side; (b) new yellow `OPEN_OTHER_APPROACH`; (c) rider picks an origin; (d) milepost-aware note now ([11-road-approaches.md](../../website/11-road-approaches.md)) | (a): safe for the commute-origin audience, no new state | **(a), 2026-12-14.** R1 stays `CLOSED` (red; headline and advisor unchanged). The road line adds "Open from <origin>" only when a non-primary approach has `feedCovers: "full"` and its feed direction reads open (today: Summit, I-90 from Ellensburg). The milepost-aware note (d) is a follow-up after the history DB records a real one-side closure. |
 | DS4 | Rollout. | (a) Deploy in `shadow`, read 2-3 days of diff logs, then the owner sets `on`; (b) deploy with `on`, keeping the flag as a kill switch | (a) | **(a), 2026-12-14** |
 
 Tasks 5-9 apply whatever answer is recorded. If an answer differs from the recommendation, the intended-change list in §4 is edited before Task 1's allowlist is written.
@@ -90,7 +90,7 @@ Tasks 5-9 apply whatever answer is recorded. If an answer differs from the recom
 | ID | Change | Surfaces | From |
 |---|---|---|---|
 | IC1 | Alert-only active closure gives `CLOSED` (advisor `ROAD_CLOSED_HARD_STOP`, Travel action danger) | advisor, Travel, AI gate | DS1 (a) |
-| IC2 | Only the from-resort direction closed gives `ONE_DIRECTION_CLOSED`: action button warning, not danger. Only the to-resort direction closed gives `CLOSED`, so the WSDOT advisor stops | Travel, advisor, headline | DS2 (a) |
+| IC2 | Only the from-resort direction closed gives `ONE_DIRECTION_CLOSED`: action button warning, not danger. Only the to-resort direction closed gives `CLOSED`, so the WSDOT advisor stops. When the closed side is the primary approach and a `feedCovers: "full"` approach reads open, R1 stays `CLOSED` and only the road line adds "Open from <origin>" (`openFrom`) | Travel, advisor, headline | DS2 (a), DS2b (a) |
 | IC3 | Road `CLOSED` + resort operating gives page class `ROAD_PARTIAL_RESORT_OPEN` | page colour | DS3 (a) |
 | IC4 | A stale report (24 h rule, D4) with status text "Partially Open" but no direction flagged closed reads `OPEN` (stale), not partial | headline | existing 24 h rule, applied in the one place that missed it |
 | IC5 | The pre-open and night lines and the advisor pre-open and night-start bypasses use one road predicate: `roadNotClosed(dayStatus)` = R1 ∈ {`OPEN`, `RESTRICTIONS`} | headline, advisor | parked batch-2 item "no night line on partial/unknown road" |
@@ -229,8 +229,8 @@ Anything else the parity test shows is a bug in the new code, not a change.
   - `type RoadTomorrow = "OPEN_EXPECTED" | "CLOSED_EXPECTED" | "UNKNOWN"`
   - `type RoadEarlier = "NO_CLOSURE" | "CLOSED_EARLIER_NOW_OPEN" | "UNKNOWN"`
   - `interface Answer<V extends string> { value: V; source: "rules"; rule: DayStatusRuleId }`
-  - `interface RoadNowAnswer extends Answer<RoadNow> { stale: boolean; closedBy: "feed" | "alert" | null; closedDirection: "to_resort" | "from_resort" | "both" | null; constraint: "partial" | "advisory" | "chains" | "traction" | "restrictions" | null }`. `constraint` names what made row 7 match, so the server status can keep the legacy rule that only partial and advisory reads constrain the headline
-  - `interface DayStatusInputs { resortKey: string; now: Date; timezone: string; scheduling: ResortSchedulingConfig; road: RoadStatus | null; alerts: ProcessedRoadAlertAssessment | null; effectiveResort: ResortStatus | null; seasonStatus: ResortSeasonStatus; overrideActive: boolean; override: "OPEN" | "CLOSED" | "SEASON_OVER" | null; operating: { status: ResortOperatingStatus; evaluated: boolean; reason?: ResortOperatingStatusReason }; opensTodayHeadline: string | null; nightStartPending: boolean; tubingOnly: boolean; inSeasonEvidence: boolean; trackerToday: LiftRunDay | null; tomorrowResortCeiling: "STAY" | "PROBABLY_NOT" | null; tomorrowRoadVerdict: TomorrowClosureVerdict | null }`
+  - `interface RoadNowAnswer extends Answer<RoadNow> { stale: boolean; closedBy: "feed" | "alert" | null; closedDirection: "to_resort" | "from_resort" | "both" | null; constraint: "partial" | "advisory" | "chains" | "traction" | "restrictions" | null; openFrom: { approachId: string; origin: string } | null }`. `constraint` names what made row 7 match, so the server status can keep the legacy rule that only partial and advisory reads constrain the headline. `openFrom` is set only by row 4 (DS2b a): the first non-primary approach with `feedCovers: "full"` whose `feedDirection` field is not closed; `origin` is its `origins[0]`. Null everywhere else
+  - `interface DayStatusInputs { resortKey: string; now: Date; timezone: string; scheduling: ResortSchedulingConfig; road: RoadStatus | null; alerts: ProcessedRoadAlertAssessment | null; effectiveResort: ResortStatus | null; seasonStatus: ResortSeasonStatus; overrideActive: boolean; override: "OPEN" | "CLOSED" | "SEASON_OVER" | null; operating: { status: ResortOperatingStatus; evaluated: boolean; reason?: ResortOperatingStatusReason }; opensTodayHeadline: string | null; nightStartPending: boolean; tubingOnly: boolean; inSeasonEvidence: boolean; trackerToday: LiftRunDay | null; tomorrowResortCeiling: "STAY" | "PROBABLY_NOT" | null; tomorrowRoadVerdict: TomorrowClosureVerdict | null; approaches: RoadApproach[] }` (`approaches` from `getRoadApproaches`, filled by `buildDayStatusInputs` in Task 4, so `decideRoad` stays pure; pre-flight ruling)
   - `type DayStatusRuleId`: a string-literal union of every rule id in the tables below, plus the Task 3 ones.
 - Produces (road.ts): `export function decideRoad(i: DayStatusInputs): { now: RoadNowAnswer; laterToday: Answer<RoadLater>; tomorrowMorning: Answer<RoadTomorrow>; earlierToday: Answer<RoadEarlier> }`.
 
@@ -241,7 +241,7 @@ Anything else the parity test shows is a bug in the new code, not a change.
 | 1 | `road` null, or `isRoadFeedNotWired(road)` | UNKNOWN | `R1_NO_FEED` |
 | 2 | `road.error` set | UNKNOWN | `R1_FEED_ERROR` |
 | 3 | Both directions closed, or `isOpen === false` with no direction data | CLOSED, closedBy feed, both | `R1_FEED_CLOSED` |
-| 4 | The primary approach's feed direction is closed (from `getRoadApproaches`, Task R) | CLOSED (DS2 a), closedBy feed, to_resort; the final value when another approach is open follows DS2b | `R1_TO_RESORT_CLOSED` |
+| 4 | The primary approach's feed direction is closed (`inputs.approaches`, Task R) | CLOSED (DS2 a, DS2b a), closedBy feed, to_resort; `openFrom` set when a `feedCovers: "full"` non-primary approach reads open | `R1_TO_RESORT_CLOSED` |
 | 5 | Only a non-primary approach's direction is closed | ONE_DIRECTION_CLOSED (DS2 a) | `R1_FROM_RESORT_CLOSED` |
 | 6 | `alerts?.hasActiveClosure` | CLOSED (DS1 a), closedBy alert | `R1_ALERT_CLOSED` |
 | 7 | Not stale and any of: status "Partially Open" with no direction closed (`constraint` partial), status or a direction "Advisory" (advisory), `chainsRequired` (chains), `tractionAdvised` (traction), status or a direction "Restrictions" (restrictions); the first in this order sets `constraint` | RESTRICTIONS | `R1_RESTRICTIONS` |
@@ -269,6 +269,7 @@ A closure is never neutralised by staleness (rows 3-6 come before rows 7-8).
   - "stale closure stays CLOSED": a 30 h old report with both directions closed gives CLOSED, `R1_FEED_CLOSED`.
   - "stale restrictions read OPEN": `R1_OPEN_STALE`.
   - "alerts null: R2 and R4 UNKNOWN, R1 from feed" (Review Focus 3).
+  - "DS2b: other side open adds openFrom only when the feed fully covers it": Summit eastbound closed, westbound open gives CLOSED with `openFrom` `{ approachId: "i90-east", origin: "Ellensburg" }`; Stevens and White Pass (other side `partial`) and Whistler (`none`) in the same shape give CLOSED with `openFrom` null; both directions closed gives `R1_FEED_CLOSED` with `openFrom` null.
   - "R2_ALERT_END_TODAY uses the resort zone": Whistler, alert end at 23:30 Vancouver time reads today; WA, alert end at 00:30 the next local day reads NO_CHANGE.
 - [ ] **Step 2:** Run `ts-node tests/day-status/road.test.ts`. Expected: FAIL, module not found.
 - [ ] **Step 3: Implement** `types.ts` and `decideRoad` in `road.ts`. Read only the `DayStatusInputs` fields. Reuse `isRoadReportStale` and `isRoadFeedNotWired`.
@@ -408,8 +409,8 @@ Each surface task follows the same five steps:
 - Commit: `feat(day-status): page colour from DayStatus`.
 
 **Task 7, Travel tile and road action button.**
-- `DayStatusSurfaces.travel: { tone: "danger" | "warning" | "none"; roadClosedNote: boolean }`.
-  - R1 CLOSED gives danger, with the note.
+- `DayStatusSurfaces.travel: { tone: "danger" | "warning" | "none"; roadClosedNote: boolean; openFromNote: string | null }`.
+  - R1 CLOSED gives danger, with the note. `openFromNote` = `Open from ${openFrom.origin}` when `road.now.openFrom` is set (DS2b a), else null; the tone stays danger.
   - ONE_DIRECTION_CLOSED or RESTRICTIONS gives warning.
   - OPEN, or UNKNOWN, gives none; UNKNOWN never shows the "road closed" note.
 - New function `getRoadActionStateFromDayStatus(dayStatus, checks, now): { className: string; label: string }`. It keeps the legacy label text: "View road details (road closed)" and "(report out of date)".
