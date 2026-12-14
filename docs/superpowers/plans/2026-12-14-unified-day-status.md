@@ -27,8 +27,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 1 | Parity harness and legacy snapshot | Done: 367 scenarios pinned; review 1 fix round (season-over served page; AI gate 3 shared as `resolveResortClosedGate`), re-review clean | 2026-12-14 12:39 | 2026-12-14 13:17 | 40 min | `8086e45`, `ad47604` |
 | 2 | Types and road answers (R1-R4) | Done: `decideRoad` pure, DS2b `openFrom`; review 1 fix round (closure alert wins over a dead feed, WSDOT chains/traction from text via shared helpers), re-review clean | 2026-12-14 13:17 | 2026-12-14 13:38 | 21 min | `861d31d`, `0b3c563` |
 | 3 | Resort answers (S1-S5) | Done: `decideResort` pure; review 1 fix round (A8 scheduled lifts OPEN, V3 OPEN override wins over a dead feed, no night on a closed day, S3 unknown for a pending night start), re-review clean | 2026-12-14 13:38 | 2026-12-14 14:00 | 22 min | `eddac8d`, `f9d1893` |
-| 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | In progress | 2026-12-14 14:00 | | | |
-| 5 | Surface: server status and headline | Pending | | | | |
+| 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | Done: one guarded builder (`computeSafely`), `DAY_STATUS_MODE` default shadow (response omits `surfaces`), AI hash and history untouched, shadow parity equals legacy; review approved first pass | 2026-12-14 14:00 | 2026-12-14 14:22 | 22 min | `a67a4b1` |
+| 5 | Surface: server status and headline | In progress | 2026-12-14 14:22 | | | |
 | 6 | Surface: page colour | Pending | | | | |
 | 7 | Surface: Travel tile and road action button | Pending | | | | |
 | 8 | Surface: advisor gates and context | Pending | | | | |
@@ -406,7 +406,7 @@ Each surface task follows the same five steps:
 
 **Task 6, page colour.**
 - `DayStatusSurfaces.pageClass: "OPEN" | "ROAD_PARTIAL_RESORT_OPEN" | "CLOSED" | "CLOSED_FOR_DAY" | "SEASON_OVER" | "UNKNOWN" | "OPEN_NO_SNOW"`. It ports `resolveStatusBodyClass` order (`status-helpers.ts:77-152`) onto S1 values, plus IC3: R1 CLOSED with S1 OPEN or ON_HOLD gives ROAD_PARTIAL_RESORT_OPEN.
-- New browser helper `resolvePageClass(response: { dayStatus?: DayStatus } & LegacyBodyClassFields): string`. It returns `response.dayStatus?.surfaces.pageClass` when present, else the legacy `resolveStatusBodyClass(...)` with today's arguments.
+- New browser helper `resolvePageClass(response: { dayStatus?: DayStatus } & LegacyBodyClassFields): string`. It returns `response.dayStatus?.surfaces?.pageClass` when present (`surfaces?.`: the shadow response and older localStorage copies carry no `surfaces`; Task 4 review), else the legacy `resolveStatusBodyClass(...)` with today's arguments.
 - `public/app.js:218-230` calls `window.UIHelper.resolvePageClass(data)`. The server sends `pageClass` only in `on` mode; in `shadow` it sends `dayStatus` without `surfaces.pageClass`, so the browser stays legacy.
 - Extra test: "response without dayStatus uses the legacy helper" (Review Focus 4).
 - Rebuild the bundle with `npm run build`.
@@ -418,7 +418,7 @@ Each surface task follows the same five steps:
   - ONE_DIRECTION_CLOSED or RESTRICTIONS gives warning.
   - OPEN, or UNKNOWN, gives none; UNKNOWN never shows the "road closed" note.
 - New function `getRoadActionStateFromDayStatus(dayStatus, checks, now): { className: string; label: string }`. It keeps the legacy label text: "View road details (road closed)" and "(report out of date)".
-- `renderAtAGlance` (`src/helpers/ui-helper.ts:772`) uses it when `dayStatus?.surfaces.travel` exists, and the commute tile note reads `roadClosedNote`.
+- `renderAtAGlance` (`src/helpers/ui-helper.ts:772`) uses it when `dayStatus?.surfaces?.travel` exists (`surfaces?.`, as in Task 6), and the commute tile note reads `roadClosedNote`.
 - The legacy `getRoadActionState`, `getRoadStatusSummary` and `isRoadOpenOrPartiallyOpen` are untouched (golden).
 - Rebuild the bundle.
 - Commit: `feat(day-status): Travel tile and road action read DayStatus`.
@@ -437,6 +437,7 @@ Each surface task follows the same five steps:
   - `applyResortClosedGate` and `applyResortNotOperatingGate` read the resort flags.
   - The snow-first road predicate `isSnowFirstDay` reads R1 ∈ {OPEN, RESTRICTIONS} plus its existing alert checks.
   - `classifyOpsProfile` keeps its own logic (quality engine, out of scope).
+  - Operating value (Task 4 review ruling 2026-12-14): the advisor's DayStatus uses the advisor's own operating evaluation (with `ignoreStale` when a last-good lift feed is served), so the gates match the legacy advisor. The status page keeps its own; the two can differ only while a last-good lift feed is served.
 - Test update: `tests/advisor/drivebc-advisor.test.ts:82` pins the legacy alert-only behaviour. Keep it running under `DAY_STATUS_MODE=off` and add the IC1 expectation under `on`, rather than editing its assertion.
 - Commit: `feat(day-status): advisor gates read DayStatus`.
 
