@@ -32,8 +32,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 6 | Surface: page colour | Done | 2026-12-14 14:52 | 2026-12-14 15:26 | 34 min | 594943b, f991f24 |
 | 7 | Surface: Travel tile and road action button | Done | 2026-12-14 15:26 | 2026-12-14 16:14 | 48 min | 8218ad2, 3e00678 |
 | 8 | Surface: advisor gates and context | Done | 2026-12-14 16:14 | 2026-12-14 17:09 | 55 min | 67d49a1, c193d30 |
-| 9 | Surface: AI-summary gate and road input | In progress | 2026-12-14 17:09 | | | |
-| 10 | Localhost verification, whole-branch review, docs | Pending | | | | |
+| 9 | Surface: AI-summary gate and road input | Done | 2026-12-14 17:09 | 2026-12-14 17:30 | 21 min | 3ca501d |
+| 10 | Localhost verification, whole-branch review, docs | In progress | 2026-12-14 17:30 | | | |
 | 11 | After the owner sets `on` in prod: remove the duplicate predicates | Pending (gated) | | | | |
 
 Status words: Pending · In progress · Done · Blocked (owner).
