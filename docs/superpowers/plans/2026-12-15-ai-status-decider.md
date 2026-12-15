@@ -204,10 +204,11 @@ Block contents (decisions the implementer cannot infer):
 - `road_report`: road level, per-direction restriction text, `reportUpdatedAt`; `state` from `isRoadReportStale` (same rule as P13 `road.ts:77`); excerpt = the report's own text.
 - `road_alert`: one entry per active or recent alert (id, headline, start, end), `state: "dead"` when `feedState === "failed"`; excerpt = alert texts, newest first.
 - `forecast`: tomorrow daytime snow and precip type, plus **`snowNowToOpenIn`: snow from now until tomorrow's opening time, per elevation where the source has it** (07 §8.7, Whistler case); excerpt = forecast period text for tonight and tomorrow.
+- `resort_text`: everything the bell's **Resort Notices** shows that comes from the resort, plus the resort's own closure words. Sources, in this order, each a labelled entry in the excerpt: the resort travel advisory (`resortSnowReport.travelAdvisory`, "Resort Advisory" in the bell), the homepage banner (`resortSnowReport.topBanner`, "Resort Announcement"), the daily staff narrative (`resortSnowReport.resortSummary`, "Resort Update"), the stated closure text (`effectiveResort.operationsClosure.sourceText`), and the tubing narrative (`effectiveResort.tubingNarrative`). HTML stripped to plain text, whitespace collapsed. Budget: 1,500 chars **per source** (not shared), so a long narrative never pushes out the advisory or the banner. `fetchedAt` = the snow report's own time. Values: `hasTravelAdvisory`, `hasBanner`, `hasSummary`, `statedClosureKind` (`operationsClosure.kind` or null). The bell's other entries are already covered: corridor road alerts in `road_alert`, the operator's `RESORT_ALERT_<KEY>` in `override`. Every entry is resort-written text and goes inside the injection-safe delimiters (07 §3.2); a banner can inform an answer but, per check 2, never open an agency-closed road.
 - `snow_report`: values with the report's own time (`fetchedAt` = report time, so a pre-storm afternoon report looks old).
 - `lift_feed`: lift counts as values plus open lift names; excerpt = lift names with status.
 - `hours`: today's and tomorrow's published open/close and night hours as local `HH:MM` strings; `state: "absent"` when `hoursKnown` is false.
-- `lift_history`: `trackerToday` (ran today, first/last seen).
+- `lift_history`: `trackerToday` (ran today, first/last seen) plus the last 7 days from `opsView` (per day: ran, coverage), read even with history consumers off. The tracker is wiped on every restart; history is what proves the resort is in season before dawn (docs/ai/08 lessons 1 to 4).
 - `override`: `inputs.override` and `manualResortAlert`.
 - `community`: titles and first lines of recent posts, author names removed.
 - `ready = false` when `opts.forecastLoading` (caller passes `isAdvisorWaitingForEccc(resortKey)`), or when road or lift feed has never been fetched this process (no `fetchedAt`). A feed that failed after a fetch is `dead`, which is still ready.
@@ -223,7 +224,12 @@ test("blocks come in fixed order and never name an agency", () => {
     "resort_text","snow_report","hours","lift_history","power","override","community"]);
   assert.doesNotMatch(JSON.stringify(s.blocks.map((b) => [b.id, Object.keys(b.values)])), /wsdot|drivebc|nws|eccc/i);
 });
-test("excerpts are capped at 1500 chars", () => { /* 5000-char banner -> excerpt.length <= 1500 */ });
+test("excerpts are capped at 1500 chars per source", () => { /* 5000-char banner -> its entry <= 1500 */ });
+test("resort_text carries every Resort Notices source, labelled", () => {
+  /* travelAdvisory, topBanner, resortSummary, operationsClosure.sourceText, tubingNarrative all present, in that order,
+     HTML stripped; a 5000-char resortSummary does not truncate the advisory or the banner */
+});
+test("lift_history carries 7 days from history after a restart", () => { /* tracker empty, opsView ran yesterday -> ran:true */ });
 test("failed alert fetch makes road_alert dead", () => { /* feedState failed -> state "dead" */ });
 test("forecast carries snow from now until tomorrow's opening", () => { /* Whistler 0558Z case -> snowNowToOpenIn > 0 */ });
 test("not ready while the first forecast tick is pending", () => {
