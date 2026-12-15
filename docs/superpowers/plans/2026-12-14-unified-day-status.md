@@ -31,8 +31,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 5 | Surface: server status and headline | Done | 2026-12-14 14:22 | 2026-12-14 14:51 | 29 min | 29bf8d3 |
 | 6 | Surface: page colour | Done | 2026-12-14 14:52 | 2026-12-14 15:26 | 34 min | 594943b, f991f24 |
 | 7 | Surface: Travel tile and road action button | Done | 2026-12-14 15:26 | 2026-12-14 16:14 | 48 min | 8218ad2, 3e00678 |
-| 8 | Surface: advisor gates and context | In progress | 2026-12-14 16:14 | | | |
-| 9 | Surface: AI-summary gate and road input | Pending | | | | |
+| 8 | Surface: advisor gates and context | Done | 2026-12-14 16:14 | 2026-12-14 17:09 | 55 min | 67d49a1, c193d30 |
+| 9 | Surface: AI-summary gate and road input | In progress | 2026-12-14 17:09 | | | |
 | 10 | Localhost verification, whole-branch review, docs | Pending | | | | |
 | 11 | After the owner sets `on` in prod: remove the duplicate predicates | Pending (gated) | | | | |
 
@@ -93,7 +93,7 @@ Tasks 5-9 apply whatever answer is recorded. If an answer differs from the recom
 | IC2 | Only the from-resort direction closed gives `ONE_DIRECTION_CLOSED`: action button warning, not danger. Only the to-resort direction closed gives `CLOSED`, so the WSDOT advisor stops. When the closed side is the primary approach and a `feedCovers: "full"` approach reads open, R1 stays `CLOSED` and only the road line adds "Open from <origin>" (`openFrom`) | Travel, advisor, headline | DS2 (a), DS2b (a) |
 | IC3 | Road `CLOSED` + resort operating gives page class `ROAD_PARTIAL_RESORT_OPEN` | page colour | DS3 (a) |
 | IC4 | A stale report (24 h rule, D4) with status text "Partially Open" but no direction flagged closed reads `OPEN` (stale), not partial | headline | existing 24 h rule, applied in the one place that missed it |
-| IC5 | The pre-open and night lines and the advisor pre-open and night-start bypasses use one road predicate: `roadNotClosed(dayStatus)` = R1 ∈ {`OPEN`, `RESTRICTIONS`} | headline, advisor | parked batch-2 item "no night line on partial/unknown road" |
+| IC5 | The pre-open and night lines use one road predicate: `roadNotClosed(dayStatus)` = R1 ∈ {`OPEN`, `RESTRICTIONS`}. The advisor pre-open and night-start bypasses use R1 ≠ `CLOSED` (an unknown or one-direction road keeps them; Task 8 review ruling 2026-12-14: an unknown road must not turn an opening day into "Resort closed"). The snow-first road predicate reads R1 ∈ {`OPEN`, `RESTRICTIONS`} (Task 8) | headline, advisor | parked batch-2 item "no night line on partial/unknown road" |
 
 Anything else the parity test shows is a bug in the new code, not a change.
 
