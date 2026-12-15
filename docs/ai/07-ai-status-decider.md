@@ -213,6 +213,8 @@ Fixed for every resort and every call, so the system prompt and schema stay one 
 
 ### 3.3 Veto list (rules that always win)
 
+> **Superseded 2026-12-14 (§8).** While the AI is up, only three checks run: the owner override, an official agency "closed", and the evidence check. The other rows below are AI judgement; the rules are the outage fallback.
+
 Vetoes run in code after the call, and again on every tick between calls. A veto replaces the AI's answer for that question with the rules answer and logs `source: veto`.
 
 | # | Veto | Questions | Why |
@@ -445,7 +447,7 @@ Shape **A** (one call per resort), trigger **T3** (on normalized change plus pub
 
 ### 5.1 Order
 
-1. **Unified rules `DayStatus` first.** One function answers the 9 questions from today's helpers, and the headline, advisor gates, page colour and Travel tile all read it. This removes the contradiction classes in §2.b at $0, and it is the veto source and fallback the AI needs anyway.
+1. **Unified rules `DayStatus` first.** One function answers the 9 questions from today's helpers, and the headline, advisor gates, page colour and Travel tile all read it. This removes the contradiction classes in §2.b at $0, and it is the veto source and fallback the AI needs anyway. **Built 2026-12-14** on `feat/unified-day-status` ([plan](../superpowers/plans/2026-12-14-unified-day-status.md)); production shadow, then `on`, after the owner deploys.
 2. **AI decider in shadow** on top of it.
 3. **Go live per question group** once the gates pass, lowest risk first: S3/S2 ("was/will open today"), then S1/S5, then the road questions.
 
@@ -521,6 +523,8 @@ Follows [03](03-eval-plan.md): owner sign-off on inputs and grading, no billed r
 
 ## 6. Decisions the owner must make
 
+Items 2-12 were decided on 2026-12-14; see §8. Where §8 differs from a recommendation below, §8 wins.
+
 1. **Build the unified rules `DayStatus` before the AI?** Options: (a) yes, then the AI on top; (b) go straight to the AI. **Recommend (a):** it fixes tonight's contradiction classes for $0, and it is the veto and fallback the AI needs. **DECIDED 2026-12-13: (a), "that's the guideline."** See §7 for the snow-first rule and raw-data excerpts decided with it.
 2. **Call shape.** (A) one call per resort; (B) road unit + resort unit; (C) now + tomorrow units. **Recommend A:** about $1/month more than B on Haiku, with one prompt and one schema to test.
 3. **Trigger.** (a) every scheduler tick; (b) on normalized change; (c) on change + published-hour boundaries, 15-minute debounce. **Recommend (c):** about 6× cheaper than (a), and time-based answers still update at boundaries.
@@ -555,3 +559,48 @@ Owner asked whether the AI should see at least partial raw data. Answer: yes, as
 - Cost is small: about 3k extra input tokens, about $0.0003 per Haiku 5.5 call [ESTIMATE].
 - Same guards as §3.6: delimited data blocks with source ID and fetch time, evidence quotes checked against the allowed source, rules veto. Reddit and webcams stay out.
 
+## 8. Decided 2026-12-14 (grilling, items §6 #2-12)
+
+The owner settled the layering and every open item in one session. Plan: `~/.claude/plans/streamed-dazzling-cosmos-of-22931e33-7ab2-4a76-a41e-98fc2272e0e0.md` (local).
+
+### 8.1 Layering and safety
+
+- **The AI sits on top of the unified `DayStatus`.** It fills the same 9 answers. The rules are the backup for an outage (timeout, error, refusal, budget stop), not routine vetoes.
+- **Only three checks while the AI is up** (replaces V1-V11, §3.3):
+  1. The owner's `RESORT_OVERRIDES` wins.
+  2. An official agency "closed" can't become open, restrictions or one direction closed. The AI may still say closed.
+  3. Evidence: each non-`UNKNOWN` answer quotes verbatim text from an input block allowed for that question, or that answer falls back to the rules.
+- Everything else (dead or stale feeds, stated closures, clocks, tomorrow finals) is AI judgement from the fact sheet, which carries freshness flags. The shadow log counts every check that fires.
+- **AI unsure:** an `UNKNOWN` or `LOW`-confidence AI answer shows the rules answer for that question (`source: rules_fill`). Both unknown shows unknown.
+
+### 8.2 Output and display
+
+- The AI picks the 9 answers with evidence and confidence. Every screen renders them through the `DayStatus` surfaces and a fixed copy table. No AI-written headline or display text.
+- Evidence quotes stay internal: logs, the shadow table, debugging. Users never see them.
+- The AI summary stays a separate call that reads `DayStatus` (§6 #11 (a)).
+
+### 8.3 Inputs (the normalized fact sheet)
+
+- Neutral, source-agnostic blocks: road report, road alerts, weather alerts, forecast, lift feed, resort text and banners, snow report, hours, lift-run history, power, owner overrides, community. Each block has its fetch time, a stale/dead-feed flag, key values, and a verbatim excerpt of about 1,500 characters (§7.2). Block names never name an agency.
+- **Reddit is in** (owner, overrides §6 #8) as the community block, **hint only**: no answer may rest on a Reddit quote alone. It needs an official or resort quote too, or that answer falls back to the rules. The shadow log records every answer Reddit changed.
+- Webcams stay out.
+- The silent-failure bugs in §2.a are fixed while building the fact sheet: a failed alert fetch is "unknown", not "no alerts", and stale resort payloads keep their real time.
+
+### 8.4 Call, cost and budget
+
+- §6 #2-5: one call per resort for all 9 answers; triggered on a normalized-input change plus published-hour boundaries, at most once per 15 minutes per resort; Claude Haiku 5.5 with effort `low` pinned; no escalation during shadow.
+- §6 #6: budget guard as §4.8: all AI $0.80/day (decider $0.50, summary $0.15); monthly breaker at 60/80/100% of $25; ledger kept in the history DB; pre-call projection; at most 60 decider calls per resort per day. The owner sets a Console spend limit of about $30.
+- Cap alert: a `/health` flag and one `ai_budget_exhausted` log line, read by the daily `/health` check. **Future:** phone push through ntfy.sh (plain HTTP, no new package, private topic as a secret config var).
+
+### 8.5 Shadow, eval and go-live
+
+- §6 #10: decisions go to a new `status_decisions` table in the production history DB, kept 60 days (apart from the 7-day ops retention).
+- Eval cases: the 44 scenario rows, D1-D16, about 40 fabricated curveballs (contradicting sources, every kind of alert-only closure, dead and frozen feeds, injection text in a banner or a Reddit post, time zones, overrides) and 40-60 real cases from shadow. Claude drafts each label with a reason; the owner reviews the curveballs and the unsure cases.
+- Eval billing: the existing local key, used only by the eval script, capped at $20 by the script. Any Sonnet pass needs the owner's OK first.
+- §6 #9 gates: shadow at least 14 days with a storm and a real road closure (none within 30 days: the fabricated closure cases stand in, with the owner's OK). Per question: 0 unsafe answers; label agreement ≥ 95% for road now and resort open now, ≥ 90% for the rest; **the AI at least as good as the rules** (the "+5 points" gate is dropped); fallbacks plus checks ≤ 10% of calls; ≤ 2 unexplained flips per resort per day; spend projected ≤ $15/month.
+- §6 #12: **all at once.** `AI_STATUS_DECIDER_MODE=live` switches all 9 answers when every question passes. Rollback is the same flag, with no deploy.
+
+### 8.6 Unified rules before the AI
+
+- The unified rules take a small fix wave, deploy in shadow for 2-3 days, then switch to `on` while the AI is built.
+- Alert-only closures keep the legacy caution handling in the unified rules (intended change IC1 withdrawn). Judging what kind of closure an alert describes is the AI's job.

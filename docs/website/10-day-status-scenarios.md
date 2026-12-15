@@ -90,6 +90,7 @@ Evidence that a resort is in season (needed before saying "Closed for the day"):
 | F2 | Advisor hard stops and "Outside hours" chip | Shared `isAfterCloseReason` | — |
 | F3 | Future push alerts (app) | n/a | "Closed for the day" must never fire a "resort closed" alert. |
 | F4 | AI summary | Reads time-based modes, not the reason | No change. |
+| F5 | DayStatus: every consumer reads one decision | Headline, page colour, Travel tile, advisor gates and the AI summary gate read one `DayStatus` in `DAY_STATUS_MODE=on` ([P13 plan](../superpowers/plans/2026-12-14-unified-day-status.md)) | Shadow first; `off` is the kill switch. |
 
 ## Decisions for the owner (one at a time)
 

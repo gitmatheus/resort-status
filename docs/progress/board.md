@@ -16,7 +16,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | What | State | Next action | Who |
 |---|---|---|---|
 | P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
-| P13 Unified rules `DayStatus` (roadmap step 2) | In progress: branch on `73263e2`; Tasks 0, R, 1-9 done (Task 9: AI summary gate reads DayStatus, `3ca501d`); branch pushed | Task 10 (localhost verification, whole-branch review, docs): [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
+| P13 Unified rules `DayStatus` (roadmap step 2) | In progress: Tasks 0, R, 1-9 done (`3ca501d`, pushed); final review done; owner decided C1/I3/I5 2026-12-14 (IC1 withdrawn, IC5 amended, IC6 added) | Task 10 fix wave (started 19:06), scoped re-review, runbook, push, then owner deploys in shadow: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
 
 ## 2. Plans
 
@@ -34,7 +34,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P10 | Batch 2 owner decisions (ledger `2026-12-13-batch2-owner-decisions`) | Closed-for-day headline, night line, "Planned to open today" (D16) | Done (v335) | n/a | main |
 | P11 | Crystal pre-open AI + snow-first (no plan file; owner decisions 2026-12-13) | Crystal summary before open; great snow outweighs minor road warnings | Done (v335) | n/a | main |
 | P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Done, recording (v336 `73263e2` 2026-12-14 12:18; `HISTORY_ENABLED=true` v337 12:22). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost and prod smoke OK | Go-live report 2026-12-17, then consumers flag (§5). Transfer skipped (copies nothing, see §5) | main |
-| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4, DS2b, Tasks 0, R, 1-9 done | Task 10 | `feat/unified-day-status` on `73263e2` (pushed) |
+| P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | In progress; DS1-DS4, DS2b, Tasks 0, R, 1-9 done; final review done | Task 10 fix wave | `feat/unified-day-status` on `73263e2` (pushed) |
 | P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Unblocked by P12 deploy (G21); after P12 consumers go on | n/a |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
@@ -42,11 +42,11 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | Step | Work | Status | Depends on |
 |---|---|---|---|
 | 1 | Owner decisions §6 #1 (unify rules first) | Done 2026-12-13 | n/a |
-| 1b | Owner decisions §6 #2-12 (call shape, trigger, model, budget, vetoes, shadow, go-live) | Not started | n/a |
-| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task 9 done, Task 10 next) | n/a |
+| 1b | Owner decisions §6 #2-12 (call shape, trigger, model, budget, vetoes, shadow, go-live) | Done 2026-12-14 (07 §8) | n/a |
+| 2 | **P13 Unified rules `DayStatus`** (W0) | In progress (Task 10 fix wave); then prod shadow 2-3 days, then `on` | n/a |
 | 3 | Record advisor decision + rule trace in the history DB (shadow data) | Not started | P12 live (done 2026-12-14), P13 |
-| 4 | AI decider in shadow (W1-W6) | Not started | 1b, 2, 3 |
-| 5 | Go live per question group (W7-W8) | Not started | 4 + go-live gates |
+| 4 | AI decider in shadow (W1-W6): plan to write after the P13 fix wave | Not started | 1b, 2, 3 |
+| 5 | Go live, all 9 answers at once (W7-W8; 07 §8.5) | Not started | 4 + go-live gates |
 
 ## 4. Open items by plan (follow-ups not yet scheduled)
 
@@ -71,7 +71,8 @@ Checked 2026-12-14 12:24 against git (`origin/main`), Heroku (`is-stevens-pass-o
 |---|---|---|---|
 | History DB go-live report | P12 | Recording since 2026-12-14 12:22 PST (v337). The report excuses time before the recorder started, so today's partial day does not fail coverage. `--days` counts back from today, and today is shown but not gated | **On 2026-12-17 (morning or later)**, from `is-stevens-open-histrel` (built): `DATABASE_URL=$(heroku config:get DATABASE_URL -a is-stevens-pass-open) npm run history:report -- --days 4 --health-url https://resortstatus.com/health` (gates 12-14, 12-15, 12-16). Exit 0 = PASS. Paste the output to Claude. Optional early sanity check on 2026-12-15 with `--days 2` |
 | History consumers on | P12 | Waits on the PASS above | `heroku config:set HISTORY_CONSUMERS_ENABLED=true -a is-stevens-pass-open` (or OK Claude to set it). Rollback: `heroku config:unset HISTORY_CONSUMERS_ENABLED -a is-stevens-pass-open` |
-| AI decider decisions §6 #2-12 | Roadmap 1b | 07 §6: only #1 decided | Asked one at a time when P13 nears its end (needed before roadmap step 4) |
+
+**Closed 2026-12-14 19:10:** AI decider decisions §6 #2-12 (grilling; recorded in 07 §8). Future item: ntfy.sh phone push for budget and ops alerts.
 
 **Closed 2026-12-14 12:33:** DS2b answered (a): road stays CLOSED, "Open from <origin>" note only when the other approach is fully covered by the feed and reads open.
 
