@@ -10,6 +10,7 @@ Read before planning: [README.md](README.md), the design spec in `docs/superpowe
 ## Engineering gates
 
 - Strict TypeScript. Runtime validation with zod at every trust boundary (API responses, push payloads, storage reads). Infer types from schemas.
+- **Never use single-character names**, in either repo: not for variables, parameters, arrow parameters, loop counters, catch bindings, destructuring or type parameters, in source, tests, scripts or plan snippets, however short the scope. Bad: `const a = await assessWithFetcher(failingFetcher)`. Good: `const failedFetchAssessment = ...`. Reviews reject any diff that adds one. See [docs/lessons-learned.md](docs/lessons-learned.md).
 - Separation of concerns: pure domain helpers (forecast heat colors, verdict display rules, unit conversion) with no I/O; data access behind a small API client; UI components free of fetching logic. Prefer maintained libraries over hand-rolled code; check maintenance before adding one and record notable dependencies in an ADR.
 - Each changed behavior needs positive, negative and edge-case tests. Never weaken a test to make it pass.
 - **Locked design asset (D9):** the forecast temperature heat scale and its blended column transitions must render identically on iOS, Android and web. Values come only from `docs/website/assets/forecast-heat-reference.json`, which was extracted from the website source. Any change needs the owner's explicit approval.

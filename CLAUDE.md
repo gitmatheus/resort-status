@@ -2,6 +2,8 @@
 
 Follow [AGENTS.md](AGENTS.md) in full.
 
+Read [docs/lessons-learned.md](docs/lessons-learned.md) before writing code, plans or reviews. Hard rule from it: never use single-character names (variables, parameters, lambdas, loop counters, catch bindings, type parameters), in any repo, file or plan snippet.
+
 Session start: if `docs/progress/checkpoint.md` exists, read it first and resume from its "Next steps". Verify its claims with the listed commands before relying on them.
 
 Project skills (`.claude/skills/`):

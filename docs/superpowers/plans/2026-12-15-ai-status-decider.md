@@ -48,6 +48,7 @@
 - Decider runs only on the history leader (`getHistoryLock()?.isLeader()`), never in a request path.
 - No billed AI call in tests or on localhost. The eval script is the only exception: existing local key, hard cap $20 for all runs together, Haiku only unless the owner OKs a Sonnet pass.
 - Tests use only the `resortstatus_test` DB. Lint stays at baseline 302 problems. Golden check passes: `git diff --quiet 0ec137a -- tests/wa-road-golden.test.ts tests/fixtures/wa-road-golden.json`.
+- **No single-character names, ever** (owner, 2026-12-15): not for variables, parameters, arrow parameters, loop counters, catch bindings or type parameters, in source, tests, scripts or plan snippets. Name the domain thing: `failedFetchAssessment`, not `a`; `factSheet`, not `s`; `(block) => block.id`, not `(b) => b.id`; `for (const liftName of liftNames)`, not `for (let i = 0; ...)`. Generic type parameters use a word too (`Value`, not `V`). Every task review checks the diff for them: `git diff <base> -- src tests scripts | grep -nE "^\+.*(\b(const|let|var) [A-Za-z_]\b|\(([A-Za-z_])\)? =>|\b[A-Za-z_] =>|catch \([A-Za-z_]\))"` must print nothing.
 - No em dashes in code, copy, comments, logs or docs. Advisor and status copy never show numbers (counts of lifts etc.).
 - Commits: Claude only (subagents never commit), message file in `/private/tmp/claude-501/s/573093097440/scratchpad`, `git -C /ABS add` then a separate `git -C /ABS commit -q -F file`, ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Push only `feat/ai-status-decider`; never main, never force.
 - Never read `.env` or `.claude/settings.local.json`; report secrets only as SET/UNSET.
@@ -82,6 +83,9 @@
 | `src/services/status-decider/{mode,trigger,orchestrator,state}.ts`, `src/scheduling/background-scheduler.ts`, `src/core/status-service.ts` | Mode flag, trigger, leader-only run, latest inputs, live merge | 8 |
 | `src/history/decision-report.ts`, `scripts/status-decider-report.ts` | Daily shadow report | 9 |
 | `eval/status-decider/{cases,labels}/`, `scripts/status-decider-eval.ts` | Eval set and runner with the $20 cap | 10 |
+| `scripts/capture-status-snapshots.ts` | Full status capture for recorded eval cases | 0b |
+| All `.ts` / `.js` in `src`, `public`, `scripts`, `tests`; `eslint.config.js`; `scripts/check-single-char-names.ts` | Rename single-character names; lint rule and scan gate | 0c |
+| `eval/status-decider/caveats.json` | Caveat to case coverage list | 10 |
 | `docs/` (resort-status), runbook | Runbook, monitoring, board | 11 |
 
 ## Fact sheet to UI map
@@ -127,6 +131,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | Task | Title | Status | Started | Finished | Duration | Commits |
 |---|---|---|---|---|---|---|
 | 0 | Worktree, branch and baseline | Not started | | | | |
+| 0b | Full status capture (background) | Not started | | | | |
+| 0c | Rename every single-character name | Not started | | | | |
 | 1 | Silent-failure fixes | Not started | | | | |
 | 2 | Fact sheet and hash | Not started | | | | |
 | 3 | Provider price table and per-call options | Not started | | | | |
@@ -161,6 +167,40 @@ Expected: exit 0, no `package.json` or lockfile change (`git status --porcelain`
 Run: `npm run build`, `npm run lint 2>&1 | tail -1`, the golden check, `npm run test:db` (with `resortstatus_test`).
 Expected: "All N tests passed" (201 at `6a2212c`; v340 added `tests/before-open-gap.test.ts`, so record the real N); "✖ 302 problems"; golden exit 0; DB tests pass. Record the numbers in the Progress row.
 
+### Task 0b: Full status capture for recorded eval cases (start first, runs in the background)
+
+The history DB keeps only slim rows (no notice text, forecast, weather alerts, power or Reddit), so Task 10's recorded cases need full payloads captured from now on.
+
+**Files:**
+- Create: `scripts/capture-status-snapshots.ts` (server repo, dev only)
+- Modify: `.gitignore` (`eval/status-decider/captures/`)
+
+- [ ] **Step 1: Script.** Every 30 minutes, for each resort prod serves, request the public `/api/v2/status` for that resort from `https://resortstatus.com` (the same request the page makes, one at a time, a 10 s timeout, no retry storm) and write the JSON to `eval/status-decider/captures/<resortKey>/<UTC ISO>.json`. Skip a file whose `content_hash` of the payload minus timestamps equals the previous one for that resort. Refuses to run when `NODE_ENV=production`. No secrets needed.
+- [ ] **Step 2: Start it** in the background on the owner's machine, right after Task 0, and leave it running until Task 10 Step 3 builds the cases. Note the start time in the Progress row (recorded cases before it are `partial`).
+- [ ] **Step 3: Check** after the first hour: one file per resort per changed tick, sizes sane, no errors in its log. No commit of captures (gitignored); Task 10 copies the chosen moments into `eval/status-decider/cases/`.
+- [ ] **Step 4: Commit** the script and `.gitignore`: `chore(eval): status snapshot capture for decider eval cases`.
+
+### Task 0c: Rename every single-character name (owner, 2026-12-15)
+
+Behaviour-neutral rename across the whole server repo, before any feature task, so later tasks start from clean code and the renames sit in their own commits. Scan on `3c89c8c` (approximate, misses some forms such as type parameters): about 706 lines in `src`, 40 in `public`, 20 in `scripts`, 2,238 in `tests`. Heaviest: `src/history/pg/pg-store.ts` (62), `src/history/shadow-report.ts` (40), `src/history/transfer.ts` (32), `src/history/memory-adapter.ts` (32).
+
+**Files:**
+- Modify: every `.ts` / `.js` under `src`, `public` (not the generated `public/ui-helper.js`), `scripts`, `tests`
+- Modify: `eslint.config.js` (`id-length` rule)
+- Create: `scripts/check-single-char-names.ts` (repo scan, used as a gate)
+
+**Rules:**
+- Rename only. No logic, formatting or comment changes beyond the renamed word; comments that name a renamed variable are updated, never removed.
+- Names say the domain thing (`(observationRow) =>`, not `(r) =>`; `for (const liftName of liftNames)` or `forEach((lift, liftIndex) =>`, not `i`). Unused parameters use a named underscore form (`_request`), never a bare `_`. Generic type parameters use words (`Payload`, not `P`).
+- Exception: `tests/wa-road-golden.test.ts` and `tests/fixtures/wa-road-golden.json` stay byte-identical, because the golden gate (`git diff --quiet 0ec137a -- ...`) requires it. The scan lists them as allowed.
+- One commit per area, gates green after each: `src/history`, `src/helpers` (then `npm run build:light` regenerates `public/ui-helper.js`), `src/advisor`, `src/fetchers` and `src/resorts`, the rest of `src`, `public`, `scripts`, `tests`. Message: `refactor(names): no single-character names in <area>`.
+
+- [ ] **Step 1: Scan script.** `scripts/check-single-char-names.ts` lists every single-character identifier (declarations, parameters, arrow parameters, loop counters, catch bindings, destructuring, type parameters) in `src`, `public`, `scripts`, `tests`, using the TypeScript compiler API, not regex, so strings and comments never count. Allow-list: the two golden files only. Exit 1 with `file:line name` per hit. Run it and record the real count in the Progress row.
+- [ ] **Step 2: Rename by area**, in the order above. After each area: `npm run build`, lint count ≤ 302 (renames must not add problems), golden check, `npm run test:db`, P13 parity harness and `tests/fixtures/day-status-legacy.json` unchanged, the scan shows 0 hits for that area. Subagents do the renames per area; Claude reviews each diff for anything other than a rename before committing.
+- [ ] **Step 3: Lock it in.** Add `id-length: ["error", { min: 2, properties: "never" }]` to `eslint.config.js` (lint covers `src`); the scan script covers `public`, `scripts`, `tests`. Lint stays ≤ 302 with the rule on; record the new baseline if it drops, and use it in every later gate.
+- [ ] **Step 4: Gate for every later task.** `npx ts-node scripts/check-single-char-names.ts` exits 0 is added to the full gates (build, lint, golden, scan) for Tasks 1 to F.
+- [ ] **Step 5: Commit** the scan script and lint rule: `chore(lint): forbid single-character names`.
+
 ### Task 1: Silent-failure fixes (07 §2.a, §8.3)
 
 **Files:**
@@ -177,19 +217,19 @@ Expected: "All N tests passed" (201 at `6a2212c`; v340 added `tests/before-open-
 ```ts
 // service.test.ts
 test("failed alert fetch marks the assessment failed, not clear", async () => {
-  const a = await assessWithFetcher(failingFetcher);
-  assert.equal(a.feedState, "failed");
-  assert.equal(a.hasActiveClosure, false); // unchanged legacy field
+  const failedFetchAssessment = await assessWithFetcher(failingFetcher);
+  assert.equal(failedFetchAssessment.feedState, "failed");
+  assert.equal(failedFetchAssessment.hasActiveClosure, false); // unchanged legacy field
 });
 test("empty successful fetch records its fetch time", async () => {
-  const a = await assessWithFetcher(emptyOkFetcher, NOW);
-  assert.equal(a.feedState, "ok");
-  assert.equal(a.alertsFetchedAt, NOW.toISOString());
+  const emptyFetchAssessment = await assessWithFetcher(emptyOkFetcher, NOW);
+  assert.equal(emptyFetchAssessment.feedState, "ok");
+  assert.equal(emptyFetchAssessment.alertsFetchedAt, NOW.toISOString());
 });
 // stale-fallback-time.test.ts, one per provider (crystal, white-pass, baker)
 test("crystal stale fallback keeps the cached payload time", async () => {
-  const out = await crystalWithCachedPayloadAt(T_MINUS_3H, failingUpstream);
-  assert.equal(new Date(out.lastUpdated).toISOString(), T_MINUS_3H.toISOString());
+  const fallbackResortStatus = await crystalWithCachedPayloadAt(T_MINUS_3H, failingUpstream);
+  assert.equal(new Date(fallbackResortStatus.lastUpdated).toISOString(), T_MINUS_3H.toISOString());
 });
 ```
 
@@ -270,10 +310,10 @@ Bucketed projection for the hash (07 §3.5): lift state (0 / some / most / all) 
 
 ```ts
 test("blocks come in fixed order and never name an agency", () => {
-  const s = buildFactSheet(wsdotInputs, wsdotStatus, null);
-  assert.deepEqual(s.blocks.map((b) => b.id), ["road_report","road_alert","weather_alert","forecast","lift_feed",
+  const factSheet = buildFactSheet(wsdotInputs, wsdotStatus, null);
+  assert.deepEqual(factSheet.blocks.map((block) => block.id), ["road_report","road_alert","weather_alert","forecast","lift_feed",
     "resort_text","snow_report","observed_weather","hours","lift_history","power","override","community"]);
-  assert.doesNotMatch(JSON.stringify(s.blocks.map((b) => [b.id, Object.keys(b.values)])), /wsdot|drivebc|nws|eccc/i);
+  assert.doesNotMatch(JSON.stringify(factSheet.blocks.map((block) => [block.id, Object.keys(block.values)])), /wsdot|drivebc|nws|eccc/i);
 });
 test("non-notice excerpts are capped at 1500 chars per source", () => { /* 5000-char forecast text -> <= 1500 */ });
 test("resort_text carries every Resort Notices source, labelled", () => {
@@ -298,8 +338,8 @@ test("lift_history carries 7 days from history after a restart", () => { /* trac
 test("failed alert fetch makes road_alert dead", () => { /* feedState failed -> state "dead" */ });
 test("forecast carries snow from now until tomorrow's opening", () => { /* Whistler 0558Z case -> snowNowToOpenIn > 0 */ });
 test("not ready while the first forecast tick is pending", () => {
-  const s = buildFactSheet(i, st, null, { forecastLoading: true });
-  assert.equal(s.ready, false); assert.deepEqual(s.notReady, ["forecast_loading"]);
+  const factSheet = buildFactSheet(dayStatusInputs, statusResponse, null, { forecastLoading: true });
+  assert.equal(factSheet.ready, false); assert.deepEqual(factSheet.notReady, ["forecast_loading"]);
 });
 // fact-hash.test.ts
 test("hash ignores times and ages", () => { /* same facts, now +20 min, fetchedAt changed -> equal */ });
@@ -364,7 +404,7 @@ export const DECIDER_SYSTEM_PROMPT: string;               // frozen; no dates, n
 export const DECIDER_OUTPUT_SCHEMA: Record<string, unknown>;
 export function deciderUserMessage(sheet: FactSheet): string;
 export interface EvidenceFailure { question: QuestionId; reason: "no_quote" | "too_many" | "not_found" | "source_not_allowed" | "too_long" | "too_short" }
-export function verifyEvidence(d: AiDecision, sheet: FactSheet): EvidenceFailure[];
+export function verifyEvidence(decision: AiDecision, sheet: FactSheet): EvidenceFailure[];
 export type DeciderCallResult =
   | { kind: "ok"; decision: AiDecision; evidenceFailures: EvidenceFailure[]; retried: boolean;
       usage: ProviderUsage; costUsd: number; latencyMs: number; stopReason: string }
@@ -594,7 +634,7 @@ Live: `status-service` calls `noteLatestInputs` whenever mode is not `off`; in `
 
 **Interfaces:**
 - Consumes: `StatusDecisionRow[]` (Task 7).
-- Produces: `buildDecisionReport(rows: StatusDecisionRow[], day: string): DecisionReport` and `formatDecisionReport(r: DecisionReport): string` (markdown). Per resort and per question: calls, agreement % AI vs rules, every disagreement with both values and the AI quotes, flips (final value changes) per resort per day, fallbacks by reason, checks by `CheckId`, community-influenced answers, spend (sum `cost_usd`) and projected month (`day spend × days in month`). A gate section (07 §8.5) marks each gate PASS / FAIL / UNKNOWN from the day's data (flips ≤ 2 per resort, fallbacks + checks ≤ 10% of calls, projected spend ≤ $15/month); label-based gates read UNKNOWN (they come from the eval).
+- Produces: `buildDecisionReport(rows: StatusDecisionRow[], day: string): DecisionReport` and `formatDecisionReport(report: DecisionReport): string` (markdown). Per resort and per question: calls, agreement % AI vs rules, every disagreement with both values and the AI quotes, flips (final value changes) per resort per day, fallbacks by reason, checks by `CheckId`, community-influenced answers, spend (sum `cost_usd`) and projected month (`day spend × days in month`). A gate section (07 §8.5) marks each gate PASS / FAIL / UNKNOWN from the day's data (flips ≤ 2 per resort, fallbacks + checks ≤ 10% of calls, projected spend ≤ $15/month); label-based gates read UNKNOWN (they come from the eval).
 
 - [ ] **Step 1: Failing tests** with hand-built rows: agreement math; a flip counted once per change; fallbacks + checks share; projection; disagreement lists both sides; no Reddit author names in output (rows carry none).
 - [ ] **Step 2: Run, see FAIL.** **Step 3: Implement.** **Step 4: Run to pass; gates.**
@@ -619,17 +659,30 @@ Case set:
   - Summit pre-season (`resort-status/docs/ai/eval-cases/2026-12-15-summit-resort-update/`): "we don't have quite enough snow coverage to start spinning lifts just yet", tubing open Thursday to Sunday. Checks: "Is the resort open now?" (S1) is not `OPEN`; tubing days read from the text, not guessed.
   - Crystal wind day (`resort-status/docs/ai/eval-cases/2026-12-15-crystal-resort-notices/`): banner dated Dec 14 says winds "may impact upper mountain lifts tomorrow"; Dec 15 update says high winds "may impact upper mountain lifts". Checks: "tomorrow" in the Dec 14 banner resolves to Dec 15; "may impact" alone does not make S1 `ON_HOLD` or `CLOSED` while the lift feed shows lifts open; uphill travel and Southback closures do not close the resort.
 - About 40 curveballs: contradicting sources; every alert-only closure kind (full, one direction, timed, washout, avalanche control with an end time); dead and frozen feeds (White Pass "8/8 open" at night); injection text in a banner and in a Reddit post; Whistler vs WA zones at boundaries; each override; stale snow report before a storm night; resort text says closed while lifts read open. Power vs lifts, both orders: confirmed outage newer than the lift feed, and lift feed newer than the outage (both carry the caveat; the owner labels them in Step 6).
+- **Recorded cases (owner, 2026-12-15):** 30 to 40 moments from real data collected since 2026-12-14, chosen so every resort has its before-open, opening, mid-day, closing, night and overnight moments, plus every road alert start and end, feed outage and lift hold the data shows. Two sources, joined by resort and time:
+  - The prod history DB (read only; `DATABASE_URL` from `heroku config:get`, never printed; only `SELECT`): `ops_observations` (lift names and status), `road_observations` (level, directions, details capped at 500 chars), `weather_observations` (station and snow), `road_alert_lifecycle`, `outages`, `ops_daily`. It holds no notice text, forecast, weather alerts, power or Reddit.
+  - The Task 0b status captures, which hold the full status payload (notices, forecast, alerts, power, Reddit).
+  A moment with both becomes a full case. A moment from history only (before the captures started) is built with those blocks `absent` and marked `partial: true`; it still counts for road and lift questions. Raw history rows purge after 14 days (first rows about 2026-12-28), so the case builder runs before then, or copies the chosen rows into the case file. Reddit author names removed.
 - Shadow samples are added later (Phase 3), not in this task.
+
+**Caveat coverage (owner, 2026-12-15):** `eval/status-decider/caveats.json` = `Record<caveatId, { source: string; text: string; cases: string[] }>`, one entry per documented caveat, each mapped to at least one case:
+- 07 §8.7 rules gaps (one per table row: tonight's snow for tomorrow, boot race, and the rest).
+- docs/ai/08 before-open gap: today's gap rules, tomorrow rules T1 to T3, lessons 1 to 7.
+- docs/ai/06 feed capture findings, one per resort row.
+- D1-D16, I-A, P1 contradictions (07 §2.b).
+- This plan's rules: notices fed whole; notice dates for "today" / "tomorrow"; "may" / "could" is a caution; power vs lifts both orders; `snow_report` and `observed_weather` never evidence; community never sufficient; agency closed never narrowed; injection text in a banner and in a Reddit post; dead and stale blocks prefer `UNKNOWN`; boot race (sheet not ready).
+The runner refuses to start (exit 1, before any billed call) when a caveat has no case or names a case that does not exist, and prints the missing ids. A caveat added to the docs later gets an entry in the same change.
 
 Labels: Claude drafts every label with a one-line reason, checked with the road-travel, resort-operations and snow-conditions specialist skills; `unsure: true` where the reason is a judgement call. Owner reviews all curveball and unsure labels (~1 h) before any billed run; owner wins.
 
 Runner cap: before each call, `spent + worstCaseCostUsd(...) > 20` stops the run with a message; `spent` is the sum over every file in `eval/status-decider/runs/` plus the current run, so the $20 cap holds across runs. `--model` other than `claude-haiku-5-5` requires `--owner-ok-sonnet` and still obeys the cap. `--dry-run` prints the projected cost and makes no call. The script refuses to run when `NODE_ENV=production`.
 
-- [ ] **Step 1: Failing tests** (FakeClient): `cap stops before crossing $20 including earlier runs`; `sonnet without owner flag refused`; `dry run makes no call`; `unsafe count`; `rules-alone accuracy computed from the same labels`.
+- [ ] **Step 1: Failing tests** (FakeClient): `cap stops before crossing $20 including earlier runs`; `sonnet without owner flag refused`; `dry run makes no call`; `unsafe count`; `rules-alone accuracy computed from the same labels`; `caveat with no case stops the run before any call`; `caveat naming a missing case stops the run`; `partial recorded case scores road and lift questions only`; `pre-shadow bar FAILs on one unsafe answer in any rep`; `pre-shadow bar FAILs when AI-merged accuracy is below rules-alone on one question`.
 - [ ] **Step 2: Run, see FAIL.** **Step 3: Implement runner; build cases and labels.** **Step 4: Run tests; gates.**
 - [ ] **Step 5: Commit** `feat(status-decider): eval cases, draft labels and capped runner`
 - [ ] **Step 6: Owner label review.** Ask the owner (AskUserQuestion) to review `eval/status-decider/labels.json` curveball and unsure rows. Apply their answers; commit `eval(status-decider): owner-reviewed labels`.
 - [ ] **Step 7: Billed eval passes (owner already authorized Haiku within the $20 cap, 07 §8.5).** Run `--dry-run`, then Haiku `low` × 3 reps and Haiku `medium` × 3 reps. Record accuracy, unsafe count, cost in the plan's Progress row and in `resort-status/docs/ai/07-ai-status-decider.md` §8.5 (results line). A Sonnet `low` pass only after the owner OKs it.
+- [ ] **Step 8: Pre-shadow pass bar (owner, 2026-12-15).** The runner prints PASS or FAIL for the Haiku `low` run (the shipped config), every case and every rep counted: **0 unsafe answers** on every question, and **AI-merged accuracy ≥ rules-alone accuracy on every question**. Partial recorded cases count for road and lift questions only. On FAIL: no shadow deploy; fix the prompt or the fact sheet, rerun within the $20 cap, and report the failing cases to the owner. Record the verdict in the Progress row. Task F's owner hand-off happens only after a PASS.
 
 ### Task 11: Localhost run, runbook, docs (W8)
 
@@ -655,7 +708,7 @@ Runner cap: before each call, `spent + worstCaseCostUsd(...) > 20` stops the run
 - [ ] Single fix wave, scoped re-review.
 - [ ] Gates on the final head: `npm run build` all pass, `npm run test:db` pass, lint 302, golden OK, parity harness unchanged, no em dashes added (`git diff 3c89c8c -- . | grep -c $'\xe2\x80\x94'` is 0).
 - [ ] Push `feat/ai-status-decider` (never main). Update Progress and board.
-- [ ] Owner hand-off: merge, deploy (migration 004 in release), `AI_STATUS_DECIDER_MODE=shadow -a is-stevens-pass-open`, Console spend limit ~$30. Before listing these, re-check `git fetch` + ancestry and `heroku releases -n 3 -a is-stevens-pass-open`.
+- [ ] Owner hand-off, **only after Task 10 Step 8 shows PASS**: merge, deploy (migration 004 in release), `AI_STATUS_DECIDER_MODE=shadow -a is-stevens-pass-open`, Console spend limit ~$30. Before listing these, re-check `git fetch` + ancestry and `heroku releases -n 3 -a is-stevens-pass-open`.
 
 ## After this plan (Phase 3, not tasks here)
 
