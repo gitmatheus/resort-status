@@ -25,7 +25,7 @@
 **Spec:** `docs/ai/07-ai-status-decider.md` (resort-status repo). §8 (Decided 2026-12-14) wins over §3-§6 wherever they differ; §8.7 lists the rules gaps the fact sheet must cover. Decision log: `~/.claude/plans/streamed-dazzling-cosmos-of-22931e33-7ab2-4a76-a41e-98fc2272e0e0.md` (local).
 
 **Repos and paths:**
-- Server code: `/Users/matheusgoncalves/CODE/GIT/is-stevens-open-ai`, a new worktree of `is-stevens-open` on branch `feat/ai-status-decider` off `origin/main` `3c89c8c` (prod v340, before-open gap fix; rebased from `6a2212c` v339 on 2026-12-15).
+- Server code: `/Users/matheusgoncalves/CODE/GIT/is-stevens-open-ai`, a new worktree of `is-stevens-open` on branch `feat/ai-status-decider` off `origin/main` `fa2bc24` (prod v340 `3c89c8c` plus the naming rules commit; created 2026-12-15). **This branch is the single source of truth for the AI decider work**: every task commits here; nothing for this work goes to `main` or another branch until the owner merges it. Use Node 24.24.0 (`.nvmrc`; the shell default may be Node 26, so put `~/.nvm/versions/node/v24.24.0/bin` first on `PATH`).
 - Docs, this plan, the board: `/Users/matheusgoncalves/CODE/GIT/resort-status` (main).
 - Real eval case: `resort-status/docs/ai/eval-cases/2026-12-14-whistler-overnight-storm/`.
 
@@ -130,7 +130,7 @@ Times are real local timestamps (`date`), written when a task starts and when it
 
 | Task | Title | Status | Started | Finished | Duration | Commits |
 |---|---|---|---|---|---|---|
-| 0 | Worktree, branch and baseline | Not started | | | | |
+| 0 | Worktree, branch and baseline | Done | 2026-12-15 11:47 | 2026-12-15 12:04 | 17 min | test clock fix (owner commits) |
 | 0b | Full status capture (background) | Not started | | | | |
 | 0c | Rename every single-character name | Not started | | | | |
 | 1 | Silent-failure fixes | Not started | | | | |
@@ -152,17 +152,17 @@ Times are real local timestamps (`date`), written when a task starts and when it
 
 **Files:** none changed.
 
-- [ ] **Step 1: Create the worktree**
+- [x] **Step 1: Create the worktree**
 
-Run: `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open fetch -q && git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open worktree add -b feat/ai-status-decider /Users/matheusgoncalves/CODE/GIT/is-stevens-open-ai 3c89c8c`
-Expected: worktree created; `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-ai log --oneline -1` shows `3c89c8c`. If `origin/main` or prod (`heroku releases -n 3 -a is-stevens-pass-open`) moved past `3c89c8c`, stop and ask the owner which base to use.
+Run: `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open fetch -q && git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open worktree add -b feat/ai-status-decider /Users/matheusgoncalves/CODE/GIT/is-stevens-open-ai origin/main`
+Expected: worktree created; `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-ai log --oneline -1` shows `fa2bc24`. Done 2026-12-15 11:47 PST.
 
-- [ ] **Step 2: Install from the lockfile**
+- [x] **Step 2: Install from the lockfile** (Node 24.24.0, npm 11.21.3, 441 packages, tree clean)
 
 Run (in the worktree, Node on PATH): `npm ci`
 Expected: exit 0, no `package.json` or lockfile change (`git status --porcelain` empty).
 
-- [ ] **Step 3: Baseline gates**
+- [x] **Step 3: Baseline gates** (2026-12-15: build exit 0; 202/202 tests after the clock fix below; `test:db` 4/4 with `DATABASE_URL_TEST=postgres://localhost/resortstatus_test`; lint 302; golden OK. One test was a time bomb: `tests/day-status/travel.test.ts` "renderAtAGlance reads the surface" failed once real time passed 2026-12-15 19:00Z, because the tile ages the road report with the real clock while the fixture is dated 2026-12-14. Fixed by pinning `Date` to the fixture `NOW` in its `windowed` helper, same pattern as `d6b040e`. It fails on `main` too until this branch merges.)
 
 Run: `npm run build`, `npm run lint 2>&1 | tail -1`, the golden check, `npm run test:db` (with `resortstatus_test`).
 Expected: "All N tests passed" (201 at `6a2212c`; v340 added `tests/before-open-gap.test.ts`, so record the real N); "✖ 302 problems"; golden exit 0; DB tests pass. Record the numbers in the Progress row.
@@ -706,7 +706,7 @@ Runner cap: before each call, `spent + worstCaseCostUsd(...) > 20` stops the run
 
 - [ ] Final whole-branch review on the most capable model against 07 §8, this plan's Global Constraints and Review Focus.
 - [ ] Single fix wave, scoped re-review.
-- [ ] Gates on the final head: `npm run build` all pass, `npm run test:db` pass, lint 302, golden OK, parity harness unchanged, no em dashes added (`git diff 3c89c8c -- . | grep -c $'\xe2\x80\x94'` is 0).
+- [ ] Gates on the final head: `npm run build` all pass, `npm run test:db` pass, lint 302, golden OK, parity harness unchanged, no em dashes added (`git diff fa2bc24 -- . | grep -c $'\xe2\x80\x94'` is 0).
 - [ ] Push `feat/ai-status-decider` (never main). Update Progress and board.
 - [ ] Owner hand-off, **only after Task 10 Step 8 shows PASS**: merge, deploy (migration 004 in release), `AI_STATUS_DECIDER_MODE=shadow -a is-stevens-pass-open`, Console spend limit ~$30. Before listing these, re-check `git fetch` + ancestry and `heroku releases -n 3 -a is-stevens-pass-open`.
 
