@@ -595,7 +595,7 @@ The owner settled the layering and every open item in one session. Plan: `~/.cla
 ### 8.5 Shadow, eval and go-live
 
 - §6 #10: decisions go to a new `status_decisions` table in the production history DB, kept 60 days (apart from the 7-day ops retention).
-- Eval cases: the 44 scenario rows, D1-D16, about 40 fabricated curveballs (contradicting sources, every kind of alert-only closure, dead and frozen feeds, injection text in a banner or a Reddit post, time zones, overrides) and 40-60 real cases from shadow. Claude drafts each label with a reason; the owner reviews the curveballs and the unsure cases.
+- Eval cases: the 44 scenario rows, D1-D16, the real cases under [eval-cases/](eval-cases/) (first: [Whistler overnight storm, 2026-12-14](eval-cases/2026-12-14-whistler-overnight-storm/README.md)), about 40 fabricated curveballs (contradicting sources, every kind of alert-only closure, dead and frozen feeds, injection text in a banner or a Reddit post, time zones, overrides) and 40-60 real cases from shadow. Claude drafts each label with a reason; the owner reviews the curveballs and the unsure cases.
 - Eval billing: the existing local key, used only by the eval script, capped at $20 by the script. Any Sonnet pass needs the owner's OK first.
 - §6 #9 gates: shadow at least 14 days with a storm and a real road closure (none within 30 days: the fabricated closure cases stand in, with the owner's OK). Per question: 0 unsafe answers; label agreement ≥ 95% for road now and resort open now, ≥ 90% for the rest; **the AI at least as good as the rules** (the "+5 points" gate is dropped); fallbacks plus checks ≤ 10% of calls; ≤ 2 unexplained flips per resort per day; spend projected ≤ $15/month.
 - §6 #12: **all at once.** `AI_STATUS_DECIDER_MODE=live` switches all 9 answers when every question passes. Rollback is the same flag, with no deploy.
@@ -604,3 +604,14 @@ The owner settled the layering and every open item in one session. Plan: `~/.cla
 
 - The unified rules take a small fix wave, deploy in shadow for 2-3 days, then switch to `on` while the AI is built.
 - Alert-only closures keep the legacy caution handling in the unified rules (intended change IC1 withdrawn). Judging what kind of closure an alert describes is the AI's job.
+
+### 8.7 Fallback rules: known gaps
+
+The rules stay the fallback when the AI is out (§3.4) and the input the AI summary reads. These gaps are known and left for the AI on purpose (owner, 2026-12-14). The fact sheet must carry the data the AI needs to cover each one, and each has a real eval case.
+
+| Gap | What the rules do | What the AI must see | Eval case |
+|---|---|---|---|
+| Tonight's snow is not counted for tomorrow | Tomorrow's snow signal reads only tomorrow's calendar day of forecast (`forecastSnowTomorrow`, mid). Snow forecast for the rest of tonight is filed under today. With an afternoon snow report showing little new snow, tomorrow reads "No fresh snow" and "firm or icy" before a storm night | The forecast block gives snow from now until tomorrow's opening as its own value (tonight plus early morning), per elevation, besides tomorrow's daytime total. The snow report block keeps its report time so the AI can see it predates the storm | [Whistler, 2026-12-14](eval-cases/2026-12-14-whistler-overnight-storm/README.md) |
+| Boot race after a restart | The first advisor run after a dyno start can read a snapshot without the freezing level or full forecast ("Data is insufficient"); the AI summary cold start was called on those facts and its verdict shown (PROBABLY_NOT for 3.5 minutes) | Not an AI input. The decider must not call the model on a fact sheet whose required blocks are still loading; it waits for the first full refresh or serves rules with `source: rules_fallback` | Same case, boot variant |
+
+While these gaps stand, a rules answer on a storm night can read more negative than the snow warrants. When the AI is out that is the accepted cost.

@@ -1,0 +1,97 @@
+{
+ "aiAgreesWithDecision": false,
+ "aiCautions": [
+  "Fog may limit visibility on the upper mountain."
+ ],
+ "aiConfidence": "MEDIUM",
+ "aiDecision": "PROBABLY_NOT",
+ "aiNarrativeSummary": "Tomorrow looks foggy with a firm, icy base and no new snow to lean on. The road is open, but the mountain itself has little to offer, so the drive is hard to justify.",
+ "aiPending": false,
+ "aiPrimaryReasons": [
+  "No fresh snow expected, base likely firm or icy.",
+  "Fog and above-freezing mid-mountain temps."
+ ],
+ "aiSupportText": "Fog and firm base, probably skip it.",
+ "cautions": [
+  "Freezing level data is missing",
+  "Data is insufficient for recommendation",
+  "Fog expected",
+  "Above-freezing temps could make snow heavy or wet",
+  "Tomorrow's mid-mountain forecast is above freezing",
+  "No meaningful recent snowfall in the last day - base conditions may stay firm or icy"
+ ],
+ "chips": [
+  "Fog",
+  "No fresh snow",
+  "Above freezing"
+ ],
+ "computed": {
+  "capsApplied": [
+   "CAP_LOW_RECENT_SNOWFALL"
+  ],
+  "dayType": "low_visibility",
+  "flags": {
+   "liftDisruptionFlags": [],
+   "roadRiskFlags": [],
+   "weatherQualityFlags": [
+    "FOG_DAYTIME"
+   ]
+  },
+  "freshnessAgesMinutes": {
+   "freezingLevel": 0,
+   "resort": 0,
+   "road": 0,
+   "weatherSignal": 0
+  },
+  "ruleTrace": [
+   "QUALITY_ASSESSMENT",
+   "CAP_LOW_RECENT_SNOWFALL"
+  ],
+  "surfaceOutlook": "variable"
+ },
+ "confidence": "MEDIUM",
+ "decision": "YOUR_CALL",
+ "generatedAt": "2026-12-15T05:56:29.941Z",
+ "reasons": [],
+ "resolvedBy": "explicit",
+ "resortKey": "whistler-blackcomb",
+ "safetyCautions": [],
+ "signalIcons": [
+  {
+   "key": "snow",
+   "sentiment": "negative"
+  },
+  {
+   "key": "sky",
+   "sentiment": "negative"
+  },
+  {
+   "key": "road",
+   "sentiment": "positive"
+  }
+ ],
+ "signalSummary": [
+  {
+   "category": "snow",
+   "descriptor": "Variable",
+   "level": "mixed"
+  },
+  {
+   "category": "weather",
+   "descriptor": "Low vis",
+   "level": "poor"
+  },
+  {
+   "category": "road",
+   "descriptor": "Open",
+   "level": "excellent"
+  }
+ ],
+ "sources": {
+  "forecastUpdatedAt": "2026-12-15T05:56:24.182Z",
+  "freezingLevelUpdatedAt": "2026-12-15T05:56:24.182Z",
+  "resortUpdatedAt": "2026-12-15T05:56:23.125Z",
+  "roadUpdatedAt": "2026-12-15T05:56:22.630Z"
+ },
+ "supportText": "Partial operations"
+}

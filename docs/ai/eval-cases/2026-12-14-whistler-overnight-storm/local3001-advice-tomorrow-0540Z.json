@@ -1,0 +1,88 @@
+{
+ "aiPending": false,
+ "cautions": [
+  "Fog expected",
+  "No meaningful recent snowfall in the last day - base conditions may stay firm or icy"
+ ],
+ "chips": [
+  "Fog",
+  "No fresh snow",
+  "Below freezing"
+ ],
+ "computed": {
+  "capsApplied": [
+   "CAP_LOW_RECENT_SNOWFALL"
+  ],
+  "dayType": "low_visibility",
+  "flags": {
+   "liftDisruptionFlags": [],
+   "roadRiskFlags": [],
+   "weatherQualityFlags": [
+    "FOG_DAYTIME"
+   ]
+  },
+  "freshnessAgesMinutes": {
+   "freezingLevel": 20,
+   "resort": 0,
+   "road": 0,
+   "weatherSignal": 20
+  },
+  "ruleTrace": [
+   "QUALITY_ASSESSMENT",
+   "CAP_LOW_RECENT_SNOWFALL"
+  ],
+  "snowfallData": {
+   "forecastSnowTomorrowIn": 3.305907575248587,
+   "forecastSnowTomorrowText": "a light coating"
+  },
+  "surfaceOutlook": "firm"
+ },
+ "confidence": "MEDIUM",
+ "decision": "PROBABLY_YES",
+ "generatedAt": "2026-12-15T05:40:04.625Z",
+ "reasons": [
+  "Freezing temps might keep snow dry and light",
+  "Tomorrow's snow forecast: a light coating expected"
+ ],
+ "resolvedBy": "explicit",
+ "resortKey": "whistler-blackcomb",
+ "safetyCautions": [],
+ "signalIcons": [
+  {
+   "key": "snow",
+   "sentiment": "negative"
+  },
+  {
+   "key": "sky",
+   "sentiment": "negative"
+  },
+  {
+   "key": "road",
+   "sentiment": "positive"
+  }
+ ],
+ "signalSummary": [
+  {
+   "category": "snow",
+   "descriptor": "Groomed",
+   "level": "good"
+  },
+  {
+   "category": "weather",
+   "descriptor": "Low vis",
+   "level": "poor"
+  },
+  {
+   "category": "road",
+   "descriptor": "Open",
+   "level": "excellent"
+  }
+ ],
+ "sources": {
+  "forecastUpdatedAt": "2026-12-15T05:20:02.130Z",
+  "freezingLevelUpdatedAt": "2026-12-15T05:20:02.130Z",
+  "resortUpdatedAt": "2026-12-15T05:40:00.786Z",
+  "roadUpdatedAt": "2026-12-15T05:40:00.607Z"
+ },
+ "supportText": "Partial operations"
+}

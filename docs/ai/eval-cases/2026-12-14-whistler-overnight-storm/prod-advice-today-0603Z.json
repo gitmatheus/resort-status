@@ -1,0 +1,55 @@
+{
+ "aiPending": false,
+ "cautions": [],
+ "chips": [
+  "Outside hours"
+ ],
+ "computed": {
+  "capsApplied": [],
+  "flags": {
+   "liftDisruptionFlags": [],
+   "roadRiskFlags": [],
+   "weatherQualityFlags": []
+  },
+  "freshnessAgesMinutes": {
+   "resort": 0,
+   "road": 0,
+   "weatherSignal": 6
+  },
+  "ruleTrace": [
+   "RESORT_NOT_OPERATING_HARD_STOP"
+  ]
+ },
+ "confidence": "HIGH",
+ "decision": "STAY",
+ "generatedAt": "2026-12-15T06:00:02.202Z",
+ "reasons": [
+  "Resort: out of working hours",
+  "Road status: No restrictions"
+ ],
+ "resolvedBy": "explicit",
+ "resortKey": "whistler-blackcomb",
+ "safetyCautions": [],
+ "signalSummary": [
+  {
+   "category": "snow",
+   "descriptor": "Fresh",
+   "level": "excellent"
+  },
+  {
+   "category": "weather",
+   "descriptor": "Windy",
+   "level": "mixed"
+  },
+  {
+   "category": "road",
+   "descriptor": "Open",
+   "level": "excellent"
+  }
+ ],
+ "sources": {
+  "resortUpdatedAt": "2026-12-15T06:00:00.910Z",
+  "roadUpdatedAt": "2026-12-15T06:00:00.318Z"
+ },
+ "supportText": "Outside operating hours"
+}

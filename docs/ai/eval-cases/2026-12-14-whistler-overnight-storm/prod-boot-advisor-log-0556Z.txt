@@ -1,0 +1,16 @@
+Advisor evaluation (tomorrow) [whistler-blackcomb]: {
+scenario: 'tomorrow',
+decision: 'YOUR_CALL',
+confidence: 'MEDIUM',
+ruleTrace: [ 'QUALITY_ASSESSMENT', 'CAP_LOW_RECENT_SNOWFALL' ],
+capsApplied: [ 'CAP_LOW_RECENT_SNOWFALL' ],
+freshnessAges: {
+road: 0,
+resort: 0,
+alerts: undefined,
+weatherSignal: 0,
+freezingLevel: 0
+}
+}
+[ai-summary] Enabled, mode=LIVE, model=claude-haiku-5-5
+[ai-summary] Cold start, generating outside scheduled window [whistler-blackcomb/tomorrow] (05:56:29Z); provider_call ok 05:56:32Z, model claude-haiku-5-5
