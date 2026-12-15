@@ -8,12 +8,13 @@ Owner principle: outside operating hours is the most important time for this app
 
 ## Terms
 
-- **Feed-only closed (FOC):** the feed shows no lift open, on hold or Scheduled; no closure stated by the resort; no override.
-- **Gap (today):** FOC, before the day's lift window (operating reason PENDING_HOURS), outside the night-start window.
+- **Feed-only closed (FOC):** the feed reads closed with no lift open or on hold (Scheduled lifts may be listed, as on feeds that read closed until a lift spins); no closure stated by the resort; no override.
+- **Gap (today):** FOC, before the day's lift window (operating reason PENDING_HOURS), outside the night-start window, not a tubing-only day (tubing open, no ski lift: the resort says skiing is closed), and not G5.
 - **Recent runs (E):** lifts ran today or on any of the 6 days before (live tracker or history `ops_daily`, read even while history consumers are off), or the feed shows terrain above 0.
 - **No recent runs (N):** not E, and history knows at least 2 of those 7 days (coverage not "none").
 - **Unsure (U):** neither E nor N (history down, fresh boot, new resort). Treated like E: never "closed".
-- **Missed day:** E, and the last day that should have run (yesterday for today; today after its lift window for tomorrow) is known with no run.
+- **Missed day:** E, and the last day that should have run (yesterday for today; today after its lift window for tomorrow) was observed (coverage "partial" or "full"; a live row stays "partial" until a restart loads the finalized one) with no run in history or the tracker.
+- **In-season evidence** (used by G5 and the evening AI call) includes a history run in the last 7 days, so it survives restarts and a quiet wind-hold day.
 
 ## Today, before the lift window (the gap)
 
@@ -23,7 +24,8 @@ Owner principle: outside operating hours is the most important time for this app
 | G2 | G1 + missed day | Ceiling Your call | Caution: "Lifts didn't run yesterday. Check the resort before you go." |
 | G3 | Gap + N | Ceiling Probably not. The AI may judge Probably not or Stay from context (road, weather, stated reason). | Caution: "Lifts haven't run in recent days. Check the resort before you go." |
 | G4 | Road closed, extreme alert, power outage, stated closure, override CLOSED or SEASON_OVER | Unchanged hard stops (Stay) | Unchanged |
-| G5 | Lifts Scheduled before open | Unchanged ("Planned to open today" / "Lifts scheduled today") | Unchanged |
+| G5 | Lifts Scheduled before open, with in-season evidence | Unchanged ("Planned to open today" / "Lifts scheduled today") | Unchanged |
+| G5b | Lifts Scheduled before open, no in-season evidence (opening-day morning, stale data) | The gap, evidence unsure (the schedule outweighs "no recent runs"): G1 or G2 | "Lifts scheduled today" |
 | G6 | Night-start window (Crystal Thu/Fri) | Unchanged night line | Unchanged |
 
 ## Today, inside and after the lift window (unchanged)
@@ -38,13 +40,18 @@ Owner principle: outside operating hours is the most important time for this app
 | T1 | FOC + E or U | Today's closed feed says nothing about tomorrow: ops not "closed", no "Resort closed" chip. Ceiling Probably yes (rules and AI). Evening AI call eligible; the AI prompt no longer says "closed". | Conditions as usual |
 | T2 | T1 + missed day (today's window ended with no run) | Ceiling Your call | Caution: "Lifts didn't run today. Check the resort before you go." |
 | T3 | FOC + N | Ceiling Probably not, AI eligible with that ceiling | Caution: "Lifts haven't run in recent days. Check the resort before you go." |
-| T4 | Stated closure, override, D11 no-opening signal | Unchanged | Unchanged |
+| T3b | FOC with lifts Scheduled + N (the evening before opening day) | As T1 with evidence unsure: the schedule outweighs "no recent runs" (same as G5b) | Conditions as usual |
+| T4 | Stated closure, override, D11 no-opening signal | Unchanged (no feed-only closure when D11 fires) | Unchanged |
+
+AI input in the gap: `operations.closed` false, `operations.liftStatusNotPosted` true, plus `operations.noRecentLiftRuns` with N; never `plannedToOpenToday` (that stays for the Crystal pre-open line); no operating hours; open-now claims fail the content check.
 
 ## Status page (today)
 
 - P1: gap + E or U: neutral grey page, headline "Lift status not posted yet". Never red, never "closed".
 - P2: gap + N: neutral grey page, headline "Lifts haven't run in recent days".
 - DAY_STATUS_MODE on gives the same page and the same advisor flags (P13 `resortClosedToday` false in the gap).
+- Tubing-only day before open: red "tubing only" page and a Stay advisor on both legacy and on mode (a stated closure, not the gap).
+- Known difference (IC5, ends at the P13 `on` flip): one road direction closed before open, legacy shows the red road page, DayStatus the gap line; shadow logs `day_status_diff` for it.
 
 ## Lessons learned (for new sessions)
 
@@ -60,3 +67,4 @@ Owner principle: outside operating hours is the most important time for this app
 
 - Reddit as unverified AI context: P15 (AI status decider).
 - Delayed opening inside the lift window (W1).
+- Pushing finalized `ops_daily` rows into the in-process views (not needed once a "partial" day counts as observed).
