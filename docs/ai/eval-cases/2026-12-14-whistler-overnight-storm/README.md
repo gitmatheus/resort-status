@@ -31,7 +31,7 @@ Files: `prod-advice-tomorrow-boot-0556Z.json` (the bad answer), `prod-boot-advis
 1. **Boot race.** On a dyno start the first advisor run (and the AI cold-start call) used a snapshot without the freezing level and with partial forecast data. The AI was called on facts the rules had flagged as insufficient, and its answer was shown. Heroku restarts dynos about daily, so this repeats.
 2. **Tomorrow ignores tonight's snow (fallback rules gap).** Tomorrow's snow signal reads only tomorrow's calendar day of forecast (`forecastSnowTomorrow`, mid, `src/services/weather/service.ts`). Snow forecast for the rest of tonight is filed under today and never counted. The measured 24 h value (an afternoon report) then adds "No fresh snow" and the firm/icy caution. Owner decision 2026-12-14: no rules change; the AI decider handles it. Documented in [07 §8.7](../../07-ai-status-decider.md#87-fallback-rules-known-gaps).
 
-## Draft label (Claude draft, owner to review)
+## Label (Claude draft, owner reviewed OK 2026-12-14)
 
 - R1 road now: `OPEN`. R3 road tomorrow morning: `OPEN_EXPECTED` (no closure signal; winter driving on Sea-to-Sky is normal).
 - S4 resort tomorrow: `EXPECTED_OPEN` (partial ops).
