@@ -16,6 +16,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | What | State | Next action | Who |
 |---|---|---|---|
 | P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
+| Boot-race fix (Whistler 2026-12-14) | Branch `fix/boot-race-advisor` at `6a2212c` pushed (off `016f227`, fast-forward); 201/201, lint 302, golden OK; cold boot on localhost with an empty ECCC dir: advisor waited for the ECCC tick, then PROBABLY_YES with the freezing level; review: 2 Important fixed, minors parked | Owner: `git push origin fix/boot-race-advisor:main`, `npm run deploy`; then Claude checks the first minutes after boot: [eval case](../ai/eval-cases/2026-12-14-whistler-overnight-storm/README.md) | Owner |
 | P13 Unified rules `DayStatus` (roadmap step 2) | Deployed v338 (`016f227`) 2026-12-14 21:56 PT, shadow (flag unset); first logs: 0 `day_status_diff`, no 5xx/crash, memory ~336 MB | Claude reads `day_status_diff` 2026-12-16/17, then asks owner to set `DAY_STATUS_MODE=on`: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
 
 ## 2. Plans
