@@ -30,8 +30,8 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 4 | Input builder, `StatusResponse.dayStatus`, mode flag, shadow diff | Done: one guarded builder (`computeSafely`), `DAY_STATUS_MODE` default shadow (response omits `surfaces`), AI hash and history untouched, shadow parity equals legacy; review approved first pass | 2026-12-14 14:00 | 2026-12-14 14:22 | 22 min | `a67a4b1` |
 | 5 | Surface: server status and headline | Done | 2026-12-14 14:22 | 2026-12-14 14:51 | 29 min | 29bf8d3 |
 | 6 | Surface: page colour | Done | 2026-12-14 14:52 | 2026-12-14 15:26 | 34 min | 594943b, f991f24 |
-| 7 | Surface: Travel tile and road action button | In progress | 2026-12-14 15:26 | | | |
-| 8 | Surface: advisor gates and context | Pending | | | | |
+| 7 | Surface: Travel tile and road action button | Done | 2026-12-14 15:26 | 2026-12-14 16:14 | 48 min | 8218ad2, 3e00678 |
+| 8 | Surface: advisor gates and context | In progress | 2026-12-14 16:14 | | | |
 | 9 | Surface: AI-summary gate and road input | Pending | | | | |
 | 10 | Localhost verification, whole-branch review, docs | Pending | | | | |
 | 11 | After the owner sets `on` in prod: remove the duplicate predicates | Pending (gated) | | | | |
