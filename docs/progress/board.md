@@ -1,6 +1,6 @@
 # ResortStatus work board
 
-**Last updated:** 2026-12-14 14:22 PST · Prod: **v337 = `73263e2`** = `origin/main` (deployed v336 12:18, `HISTORY_ENABLED=true` v337 12:22, smoke test OK 12:26)
+**Last updated:** 2026-12-15 00:15 PST · Prod: **v339 = `6a2212c`** = `origin/main` (boot-race fix deployed 2026-12-14 23:35 PT)
 
 One view of all work: every plan, what it contains, where it stands, what is open, and what waits on the owner.
 Detail lives in each plan's own **Progress** table (start, finish, duration per task). This board links to them.
@@ -18,6 +18,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
 | Boot-race fix (Whistler 2026-12-14) | Deployed v339 (`6a2212c`) 2026-12-14 23:35 PT. Boot verified in prod logs: Whistler advisor waited 07:36:00Z, ECCC built 07:36:38Z (455 requests), advisor ran right after with the freezing level; tomorrow PROBABLY_YES; no missing inputs on any resort; no R14/H errors; one history write timeout at boot, recovered 07:40Z; memory ~410 MB of 512 | Watch memory and the 06:00 AI window in the daily check: [eval case](../ai/eval-cases/2026-12-14-whistler-overnight-storm/README.md) | Claude |
 | P13 Unified rules `DayStatus` (roadmap step 2) | Deployed v338 (`016f227`) 2026-12-14 21:56 PT, shadow (flag unset); first logs: 0 `day_status_diff`, no 5xx/crash, memory ~336 MB | Claude reads `day_status_diff` 2026-12-16/17, then asks owner to set `DAY_STATUS_MODE=on`: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
+| P15 AI status decider (roadmap step 3) | Plan written 2026-12-15, waiting on owner review | Owner reviews the plan; then subagent-driven build on `feat/ai-status-decider` (worktree `is-stevens-open-ai`): [2026-12-15-ai-status-decider.md](../superpowers/plans/2026-12-15-ai-status-decider.md) | Owner (review), then Claude |
 
 ## 2. Plans
 
@@ -37,6 +38,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Done, recording (v336 `73263e2` 2026-12-14 12:18; `HISTORY_ENABLED=true` v337 12:22). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost and prod smoke OK | Go-live report 2026-12-17, then consumers flag (§5). Transfer skipped (copies nothing, see §5) | main |
 | P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | Live in shadow (v338, 2026-12-14) | Diff log review, then `on` | merged to `main` at `016f227` |
 | P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Unblocked by P12 deploy (G21); after P12 consumers go on | n/a |
+| P15 | [AI status decider](../superpowers/plans/2026-12-15-ai-status-decider.md) | AI fills the 9 DayStatus answers, 3 checks, rules fallback, budget guard, shadow table, eval | Planned | Owner review of the plan, then Tasks 0-11 + F | `feat/ai-status-decider` (not created yet) |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
 
