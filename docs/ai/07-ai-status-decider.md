@@ -572,6 +572,7 @@ The owner settled the layering and every open item in one session. Plan: `~/.cla
   3. Evidence: each non-`UNKNOWN` answer quotes verbatim text from an input block allowed for that question, or that answer falls back to the rules.
 - Everything else (dead or stale feeds, stated closures, clocks, tomorrow finals) is AI judgement from the fact sheet, which carries freshness flags. The shadow log counts every check that fires.
 - **AI unsure:** an `UNKNOWN` or `LOW`-confidence AI answer shows the rules answer for that question (`source: rules_fill`). Both unknown shows unknown.
+- **R1 fallback under an alert closure (owner, 2026-12-15, after the first billed eval):** the rules read an active closure alert as a caution only (§8.6), so their R1 can read open while an official alert says closed. With an active closure alert (`alertClosure`), the rules' open value is never served for R1 in place of an AI answer: when R1 falls back for an AI `UNKNOWN` or `LOW` (`rules_fill`) or an evidence rejection (`check_evidence`, community-only included), it shows `UNKNOWN`, never the rules' open, restrictions or one direction closed value; a rules `CLOSED` still shows. The source stays as above and no new check exists. A whole-call fallback (timeout, parse failure, budget) stays all rules, as in off mode. R3 needs no net: the rules never expect an open road tomorrow under an active closure alert. An alert whose text says closed but whose closure flag is false is left to the AI, which the prompt tells to read the alert text.
 
 ### 8.2 Output and display
 
