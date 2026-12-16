@@ -131,19 +131,19 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | Task | Title | Status | Started | Finished | Duration | Commits |
 |---|---|---|---|---|---|---|
 | 0 | Worktree, branch and baseline | Done | 2026-12-15 11:47 | 2026-12-15 12:04 | 17 min | test clock fix (owner commits) |
-| 0b | Full status capture (background) | Not started | | | | |
-| 0c | Rename every single-character name | Not started | | | | |
-| 1 | Silent-failure fixes | Not started | | | | |
-| 2 | Fact sheet and hash | Not started | | | | |
-| 3 | Provider price table and per-call options | Not started | | | | |
-| 4 | Decider call, prompt, schema, verifier | Not started | | | | |
-| 5 | Merge layer and answer sources | Not started | | | | |
-| 6 | Budget guard and `/health` flag | Not started | | | | |
-| 7 | `status_decisions` table | Not started | | | | |
-| 8 | Mode flag, trigger, orchestrator, live wiring | Not started | | | | |
-| 9 | Daily shadow report | Not started | | | | |
-| 10 | Eval set, labels and runner | Not started | | | | |
-| 11 | Localhost run, runbook, docs | Not started | | | | |
+| 0b | Full status capture (background) | Done, capture running | 2026-12-15 | 2026-12-15 | | 59e1c7b, 3ec27cf |
+| 0c | Rename every single-character name | Done (3,869 scan hits, lint stays 302) | 2026-12-15 | 2026-12-15 | | 5591be8..beaec53 |
+| 1 | Silent-failure fixes | Done | 2026-12-15 | 2026-12-15 | | a3d94e7, 3201477 |
+| 2 | Fact sheet and hash | Done | 2026-12-15 | 2026-12-15 | | 3c9b634, c7376ac |
+| 3 | Provider price table and per-call options | Done | 2026-12-15 | 2026-12-15 | | 51ece6b |
+| 4 | Decider call, prompt, schema, verifier | Done | 2026-12-15 | 2026-12-15 | | 67f38ed |
+| 5 | Merge layer and answer sources | Done | 2026-12-15 | 2026-12-15 | | 7f7093a |
+| 6 | Budget guard and `/health` flag | Done | 2026-12-15 | 2026-12-15 | | a5c7d15, 9fa7183 |
+| 7 | `status_decisions` table | Done | 2026-12-15 | 2026-12-15 | | 83e1ce0, 56a05ea |
+| 8 | Mode flag, trigger, orchestrator, live wiring | Done | 2026-12-15 | 2026-12-15 | | 5e33f00, 38b7ffa |
+| 9 | Daily shadow report | Done | 2026-12-15 | 2026-12-15 | | 8cc779d |
+| 10 | Eval set, labels and runner | In progress: 159 cases and runner done, owner settled 9 label policies; 43 one-off labels await owner review, then billed Haiku runs (dry run worst case $1.63 per low x3) | 2026-12-15 | | | a0cf877, bdf83f0, d5406d3, c896f93, de68364, 8c62269, 427319c, befae3c |
+| 11 | Localhost run, runbook, docs | Done (echo stub; shadow and live localhost runs match off) | 2026-12-15 | 2026-12-15 | | e73c55f, runbook commit |
 | F | Whole-branch review, push | Not started | | | | |
 
 ---

@@ -39,7 +39,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Done, recording (v336 `73263e2` 2026-12-14 12:18; `HISTORY_ENABLED=true` v337 12:22). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost and prod smoke OK | Go-live report 2026-12-17, then consumers flag (§5). Transfer skipped (copies nothing, see §5) | main |
 | P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | Live in shadow (v338, 2026-12-14) | Diff log review, then `on` | merged to `main` at `016f227` |
 | P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Unblocked by P12 deploy (G21); after P12 consumers go on | n/a |
-| P15 | [AI status decider](../superpowers/plans/2026-12-15-ai-status-decider.md) | AI fills the 9 DayStatus answers, 3 checks, rules fallback, budget guard, shadow table, eval | Planned | Owner review of the plan, then Tasks 0-11 + F | `feat/ai-status-decider` (not created yet) |
+| P15 | [AI status decider](../superpowers/plans/2026-12-15-ai-status-decider.md) | AI fills the 9 DayStatus answers, 3 checks, rules fallback, budget guard, shadow table, eval | Built on branch, final review pending | Task F (whole-branch review, push), then owner merge and deploy with shadow mode | `feat/ai-status-decider` |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
 

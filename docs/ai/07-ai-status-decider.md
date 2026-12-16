@@ -448,7 +448,7 @@ Shape **A** (one call per resort), trigger **T3** (on normalized change plus pub
 ### 5.1 Order
 
 1. **Unified rules `DayStatus` first.** One function answers the 9 questions from today's helpers, and the headline, advisor gates, page colour and Travel tile all read it. This removes the contradiction classes in §2.b at $0, and it is the veto source and fallback the AI needs anyway. **Built 2026-12-14** on `feat/unified-day-status` ([plan](../superpowers/plans/2026-12-14-unified-day-status.md)); production shadow, then `on`, after the owner deploys.
-2. **AI decider in shadow** on top of it. Plan written 2026-12-15: [2026-12-15-ai-status-decider.md](../superpowers/plans/2026-12-15-ai-status-decider.md).
+2. **AI decider in shadow** on top of it. Plan written 2026-12-15: [2026-12-15-ai-status-decider.md](../superpowers/plans/2026-12-15-ai-status-decider.md). **Built 2026-12-15** on `feat/ai-status-decider`, not yet deployed. Mode flag `AI_STATUS_DECIDER_MODE` (`off` default, `shadow`, `live`); localhost shadow and live runs passed with the echo stub.
 3. **Go live per question group** once the gates pass, lowest risk first: S3/S2 ("was/will open today"), then S1/S5, then the road questions.
 
 ### 5.2 Shadow mode
