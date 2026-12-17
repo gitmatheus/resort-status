@@ -32,7 +32,7 @@
 ## Global Constraints
 
 - Mode flag `AI_STATUS_DECIDER_MODE` = `off` (default) / `shadow` / `live`. `off` makes every output byte-identical to today (P13 parity harness and `tests/fixtures/day-status-legacy.json` unchanged).
-- Config names (07 §5.5): `AI_STATUS_MODEL` (default `claude-haiku-5-5`), `AI_STATUS_EFFORT` (default `low`), `AI_STATUS_MAX_TOKENS` (default `3000`), `AI_DAILY_BUDGET_USD` (default `0.80`), `AI_MONTHLY_BUDGET_USD` (default `25`). No escalation config in this build.
+- Config names (07 §5.5): `AI_STATUS_MODEL` (default `claude-haiku-5-5`), `AI_STATUS_EFFORT` (default `low`), `AI_STATUS_MAX_TOKENS` (default `5000`, owner decision after eval run 4: thinking counts toward the limit), `AI_DAILY_BUDGET_USD` (default `0.80`), `AI_MONTHLY_BUDGET_USD` (default `25`). No escalation config in this build.
 - Only three checks while the AI is up (07 §8.1): owner `RESORT_OVERRIDES` wins; an official agency "closed" can't become open, restrictions or one direction closed; each non-`UNKNOWN` answer quotes verbatim text from a block allowed for that question, else rules for that answer.
 - AI `UNKNOWN` or `LOW` confidence: rules answer, `source: rules_fill`. Both unknown: unknown.
 - Community (Reddit) is hint only: no answer may rest on community quotes alone.
@@ -142,9 +142,9 @@ Times are real local timestamps (`date`), written when a task starts and when it
 | 7 | `status_decisions` table | Done | 2026-12-15 | 2026-12-15 | | 83e1ce0, 56a05ea |
 | 8 | Mode flag, trigger, orchestrator, live wiring | Done | 2026-12-15 | 2026-12-15 | | 5e33f00, 38b7ffa |
 | 9 | Daily shadow report | Done | 2026-12-15 | 2026-12-15 | | 8cc779d |
-| 10 | Eval set, labels and runner | In progress: 159 cases and runner done, owner settled 9 label policies; 43 one-off labels await owner review, then billed Haiku runs (dry run worst case $1.63 per low x3) | 2026-12-15 | | | a0cf877, bdf83f0, d5406d3, c896f93, de68364, 8c62269, 427319c, befae3c |
+| 10 | Eval set, labels and runner | Done: eval PASS at Haiku low x3 (run 6, 0 unsafe, merged at or above rules on all 9 questions); medium effort fails (max_tokens), production stays low; total eval spend about $4.09 of $20 | 2026-12-15 | 2026-12-16 | a0cf877, bdf83f0, d5406d3, c896f93, de68364, 8c62269, 427319c, befae3c |
 | 11 | Localhost run, runbook, docs | Done (echo stub; shadow and live localhost runs match off) | 2026-12-15 | 2026-12-15 | | e73c55f, runbook commit |
-| F | Whole-branch review, push | Not started | | | | |
+| F | Whole-branch review, push | Done: final review With fixes (Critical 0, Important 7), one fix wave f6e51f9, re-review clean; gates pass (build 223, lint 302, golden, legacy fixture, test:db 4/4); pushed | 2026-12-16 | 2026-12-16 17:10 | | f6e51f9 |
 
 ---
 
