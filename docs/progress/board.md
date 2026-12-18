@@ -15,13 +15,10 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 
 | # | What | State | Next action | Who |
 |---|---|---|---|---|
-| 1 | Season override fix (override is a season setting only: `OPEN_FOR_SEASON`, `SEASON_OVER`) | Simplified build on `fix/override-season-notice-closure`, implementer running the test gates | One xhigh review, owner runs the one-case API check, deploy, then set `RESORT_OVERRIDES` to White Pass and Baker `OPEN_FOR_SEASON` in the same step | Claude, then owner (API check) |
-| 2 | P13 Unified rules `DayStatus` | Prod shadow since v338; `DAY_STATUS_MODE` unset | Read `day_status_diff` logs after item 1 ships (the fix changes DayStatus), then ask owner to set `DAY_STATUS_MODE=on` | Claude |
-| 3 | P15 AI status decider | Shadow (`AI_STATUS_DECIDER_MODE=shadow`) since v342 (2026-12-15) | Shadow 14+ days (earliest live review 2026-12-29); 6 before-live items in [rulings](../superpowers/plans/2026-12-15-ai-status-decider-rulings.md) | Owner |
-| 4 | P12 History DB | Recording; `HISTORY_CONSUMERS_ENABLED=true` in prod. Go-live report 2026-12-17 was FAIL on one gate (Baker weather coverage 90.3% on 2026-12-16, needs 95%); other gates pass. Write timeouts fixed v345, none since 2026-12-17 13:00 | Claude keeps watching `/health` and history errors | Claude |
-| 5 | Roadmap step 3: advisor decision + rule trace in the history DB | Not started | After items 1 to 2 | Claude |
-| 6 | P14 History program v2 | Not started | After item 4 is stable | Claude |
-| 7 | Stevens advisor captures report | Not started | After item 1 | Claude |
+| 1 | Season override fix (override is a season setting only: `OPEN_FOR_SEASON`, `SEASON_OVER`) | Simplified build on `fix/override-season-notice-closure`, implementer running the test gates | Deploy it fully: one xhigh review, owner runs the one-case API check, deploy, set `RESORT_OVERRIDES` to White Pass and Baker `OPEN_FOR_SEASON` in the same step | Claude, then owner (API check) |
+| 2 | Test run speed and development process | Not started. Owner 2026-12-18: each small change takes hours, a single fix takes a day; unacceptable. Evidence: [time-sinks.md](time-sinks.md) | Claude stops after item 1 and checks with the owner before starting | Owner, then Claude |
+| 3 | P13 Unified rules `DayStatus` + P15 AI status decider, together | Both in prod shadow (`DAY_STATUS_MODE` unset, `AI_STATUS_DECIDER_MODE=shadow` since v342) | Owner: end shadow and go live if the results are already satisfactory. Review the diff logs and shadow decisions, plus the 6 before-live items in [rulings](../superpowers/plans/2026-12-15-ai-status-decider-rulings.md) | Claude, then owner |
+| 4 | P12 History DB | Recording; `HISTORY_CONSUMERS_ENABLED=true`. Go-live report 2026-12-17 FAIL on one gate (Baker weather coverage 90.3% on 2026-12-16, needs 95%). No write errors since v345. Then roadmap step 3 (advisor decision in the DB), P14, Stevens advisor captures report | After item 3 | Claude |
 
 **Deployed this week:** v345 history connection fix, v346 White Pass untrusted lift feed, v347 status headline and tubing removed, v348 White Pass lifts shown with the note "Might not reflect actual operations".
 
