@@ -221,7 +221,7 @@ Vetoes run in code after the call, and again on every tick between calls. A veto
 |---|---|---|---|
 | V1 | Official feed says closed (WSDOT both directions closed; DriveBC event closed toward the resort) → road can't be `OPEN`, `RESTRICTIONS` or `ONE_DIRECTION_CLOSED` | R1 | The worst error is sending riders to a closed pass. The agency field is the best signal we have. **Asymmetric:** the AI may say `CLOSED` while the feed says open, but only with a verbatim quote from an official alert. This matches the owner's D15 closure-alert rule |
 | V2 | Road data error or missing → R1 = `UNKNOWN`, unless V1's alert path applies | R1, R2 | An error is not a closure (F4), and the AI must not guess on a dead feed |
-| V3 | `RESORT_OVERRIDES` `SEASON_OVER` / `CLOSED` / `OPEN` → final for the season answers; no AI call for a `SEASON_OVER` resort | S1-S5 | A deliberate manual bypass by the owner |
+| V3 | `RESORT_OVERRIDES` `OPEN_FOR_SEASON` / `SEASON_OVER` → final for the season answers only, never a day status (owner 2026-12-17, §8.1); no AI call for a `SEASON_OVER` resort | Season (S1 `PRE_SEASON` / `SEASON_OVER`) | A deliberate manual bypass by the owner |
 | V4 | Stated closure parsed by code (`PRE_SEASON`, `CLOSED_TODAY` dated today) → S1 can't be `OPEN`, S2 = `NO` | S1, S2 | The resort's own statement, already dated by code |
 | V5 | Fresh trusted feed with 0 lifts open or on hold → S1 can't be `OPEN`/`ON_HOLD`. Lifts open or held on a trusted feed → S1 can't be `CLOSED_FOR_DAY` or `CLOSED_TODAY` | S1 | A physical fact the AI can't see past. Lagging feeds (Crystal after hours) keep the D2/D3 demotion rules |
 | V6 | Clock boundaries from published hours (`hoursKnown`), in the resort's own zone: not `OPEN` before opening or after close unless fresh lifts are running (A5 overrun); S2 can't be `YES_PLANNED` after close | S1, S2, S5 | Exact clock and time-zone arithmetic is code's job. Whistler is UTC-7 and WA UTC-8 this December |
@@ -567,7 +567,11 @@ The owner settled the layering and every open item in one session. Plan: `~/.cla
 
 - **The AI sits on top of the unified `DayStatus`.** It fills the same 9 answers. The rules are the backup for an outage (timeout, error, refusal, budget stop), not routine vetoes.
 - **Only three checks while the AI is up** (replaces V1-V11, §3.3):
-  1. The owner's `RESORT_OVERRIDES` wins.
+  1. The owner's `RESORT_OVERRIDES` wins on the season (owner, 2026-12-17). It is a season setting only, never a day status:
+     1. Two values: `OPEN_FOR_SEASON` and `SEASON_OVER`. `CLOSED` and `OPEN` are retired; an unknown or old value is ignored (no override for that resort) and logged at startup.
+     2. `OPEN_FOR_SEASON`: the AI decides every day answer from the whole picture, a resort notice of a closure included. Neither the AI nor the rules answer `PRE_SEASON` or `SEASON_OVER` under it. With no override set, the resort's own statements decide the season.
+     3. Rules fallback (AI unsure, failed checks, shadow or off): the override never makes a day open, for any resort. A resort whose lift feed does not follow operations reads `UNKNOWN` inside its posted hours and closed for the day after them; a read lift feed that is down reads `UNKNOWN`. No "planned to open today" or live night session from the override alone.
+     4. `SEASON_OVER`: unchanged; processing stops and the page shows the season-over picture and message.
   2. An official agency "closed" can't become open, restrictions or one direction closed. The AI may still say closed.
   3. Evidence: each non-`UNKNOWN` answer quotes verbatim text from an input block allowed for that question, or that answer falls back to the rules.
 - Everything else (dead or stale feeds, stated closures, clocks, tomorrow finals) is AI judgement from the fact sheet, which carries freshness flags. The shadow log counts every check that fires.
