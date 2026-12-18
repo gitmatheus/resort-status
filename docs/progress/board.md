@@ -1,6 +1,6 @@
 # ResortStatus work board
 
-**Last updated:** 2026-12-15 10:05 PST · Prod: **v340 = `3c89c8c`** = `origin/main` (before-open gap fix deployed 2026-12-15 09:50 PT)
+**Last updated:** 2026-12-18 11:10 PST · Prod: **v348 = `b020521`** = `origin/main` (White Pass lifts note deployed 2026-12-18)
 
 One view of all work: every plan, what it contains, where it stands, what is open, and what waits on the owner.
 Detail lives in each plan's own **Progress** table (start, finish, duration per task). This board links to them.
@@ -11,17 +11,23 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 
 ---
 
-## 1. Now
+## 1. Now (priority order)
 
-| What | State | Next action | Who |
-|---|---|---|---|
-| Before-open gap fix (Reddit 2026-12-15: Stevens "Stay home, closed" at 06:45) | Deployed v340 (`3c89c8c`) 2026-12-15 09:50 PT. Two review rounds, all findings fixed; 202 test files pass, lint 302. Prod after deploy: health ok, 0 `day_status_diff`, no errors, memory ~350 MB; Summit tomorrow Probably not with no "Resort closed" chip; Baker stays Stay (stated closure). Rules: [08-before-open-gap-rules.md](../ai/08-before-open-gap-rules.md) | Claude checks prod 2026-12-16 06:00-08:00: Stevens/Crystal/White Pass/Whistler not "closed" before lifts post | Claude |
-| P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
-| Boot-race fix (Whistler 2026-12-14) | Deployed v339 (`6a2212c`) 2026-12-14 23:35 PT. Boot verified in prod logs: Whistler advisor waited 07:36:00Z, ECCC built 07:36:38Z (455 requests), advisor ran right after with the freezing level; tomorrow PROBABLY_YES; no missing inputs on any resort; no R14/H errors; one history write timeout at boot, recovered 07:40Z; memory ~410 MB of 512 | Watch memory and the 06:00 AI window in the daily check: [eval case](../ai/eval-cases/2026-12-14-whistler-overnight-storm/README.md) | Claude |
-| P13 Unified rules `DayStatus` (roadmap step 2) | Deployed v338 (`016f227`) 2026-12-14 21:56 PT, shadow (flag unset); first logs: 0 `day_status_diff`, no 5xx/crash, memory ~336 MB | Claude reads `day_status_diff` 2026-12-16/17, then asks owner to set `DAY_STATUS_MODE=on`: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
-| P15 AI status decider (roadmap step 3) | Merged to main (f6e51f9), deployed v341, shadow mode on v342 | Run shadow 14+ days; before-live items in [rulings](../superpowers/plans/2026-12-15-ai-status-decider-rulings.md) | Owner |
-| History write timeouts (2026-12-17) | Root cause: connection setup timeout (3 s connect limit, idle pool emptied every 30 s, so each 20 min burst paid a fresh TLS handshake against 2 to 4 s DB stalls). Fix deployed v345 (`4ba6623`) 2026-12-17 15:37: one warm connection, keepalive, 10 s connect limit, one retry for decision rows, decision storage off the refresh path. No timeouts at 15:40, 16:00, 16:20 | Claude watches logs through 2026-12-18 | Claude |
-| White Pass lift feed does not reflect operations (2026-12-17) | Proven: feed showed 7/8 open all day, still open after the 15:15 and 16:00 posted closes; owner saw idle lifts on cameras. Generic fix deployed v346 (`502776c`) 2026-12-17 17:05: resorts with `liftFeedReflectsOperations: false` never use lift data; status comes from a stated closure, then the owner override plus posted hours. Prod 17:10: White Pass `CLOSED`, "Closed for the day" | Owner 2026-12-17: the override is a season setting (open or closed for the season), never a day status. Decider drift found: merge lets any override settle every day answer (spec V3 says season answers only). Fix in progress on `fix/override-season-notice-closure` | Claude |
+| # | What | State | Next action | Who |
+|---|---|---|---|---|
+| 1 | Season override fix (override is a season setting only: `OPEN_FOR_SEASON`, `SEASON_OVER`) | Simplified build on `fix/override-season-notice-closure`, implementer running the test gates | One xhigh review, owner runs the one-case API check, deploy, then set `RESORT_OVERRIDES` to White Pass and Baker `OPEN_FOR_SEASON` in the same step | Claude, then owner (API check) |
+| 2 | P13 Unified rules `DayStatus` | Prod shadow since v338; `DAY_STATUS_MODE` unset | Read `day_status_diff` logs after item 1 ships (the fix changes DayStatus), then ask owner to set `DAY_STATUS_MODE=on` | Claude |
+| 3 | P15 AI status decider | Shadow (`AI_STATUS_DECIDER_MODE=shadow`) since v342 (2026-12-15) | Shadow 14+ days (earliest live review 2026-12-29); 6 before-live items in [rulings](../superpowers/plans/2026-12-15-ai-status-decider-rulings.md) | Owner |
+| 4 | P12 History DB | Recording; `HISTORY_CONSUMERS_ENABLED=true` in prod. Go-live report 2026-12-17 was FAIL on one gate (Baker weather coverage 90.3% on 2026-12-16, needs 95%); other gates pass. Write timeouts fixed v345, none since 2026-12-17 13:00 | Claude keeps watching `/health` and history errors | Claude |
+| 5 | Roadmap step 3: advisor decision + rule trace in the history DB | Not started | After items 1 to 2 | Claude |
+| 6 | P14 History program v2 | Not started | After item 4 is stable | Claude |
+| 7 | Stevens advisor captures report | Not started | After item 1 | Claude |
+
+**Deployed this week:** v345 history connection fix, v346 White Pass untrusted lift feed, v347 status headline and tubing removed, v348 White Pass lifts shown with the note "Might not reflect actual operations".
+
+**Owner calls still open (parked, existing behavior):** Summit "not spinning" wording missed by the regex (owner prefers the AI); rules answer OPEN when the lift feed shows lifts open but the resort text says closed today; off mode shows OPEN while lifts are only Scheduled; advisor does not show source conflicts ("agency says open, resort says closed"); duplicate keys in `RESORT_OVERRIDES` keep the last one.
+
+**Time sinks:** [time-sinks.md](time-sinks.md).
 
 ## 2. Plans
 
