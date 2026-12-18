@@ -1,0 +1,16 @@
+# Time sinks
+
+Owner request 2026-12-18: track the tasks that take the most time, so they can be fixed later. Claude appends a row whenever a step takes longer than about 10 minutes or repeats. Durations are measured (agent run times, command timings), not estimates, unless marked "approx".
+
+## Log
+
+| Date | Task | Time | Why slow | Fix idea |
+|---|---|---|---|---|
+| 2026-12-17/18 | Implementer fix rounds (subagent per round) | 10 to 37 min each; override fix 7 rounds, headline removal 3, lifts tile 3 | Each round reruns `npm run build:light` + full `npm test` (222 files) + `test:db`; fixture regeneration; agent rereads context | Run only affected test files during a round, full suite once at the end; faster test runner or parallel test files |
+| 2026-12-17/18 | xhigh code reviews | 7 to 21 min each, about 10 reviews | Reviewer re-derives the whole branch each time; scripted probes | One xhigh review per branch, scoped reviews at lower effort for fix rounds |
+| 2026-12-17/18 | Fix loops that kept finding new edge cases | Override fix: about 8 h wall clock over 2 days | Design added surfaces and special cases (status headline, override as in-season evidence, set-aside day, quote parsing) that each spawned new findings | Question the design after 2 rounds with new findings in the same area; simplify before fixing (owner: no added requirements) |
+| 2026-12-17/18 | Local gates before deploy (build, full tests, test:db) | 7 to 8 min each deploy | Full suite serial | Same as above; CI on push instead of local |
+| 2026-12-17/18 | Heroku deploy | 10+ min each | Remote build reruns the full test suite | Skip tests in the Heroku build when the same commit passed locally or in CI |
+| 2026-12-17/18 | Scope changes mid-work | Several hours total | Display decisions made without asking (lifts tile hidden), headline added without being asked, then reverted | Ask before any visible change; keep changes display-only or logic-only per branch |
+| 2026-12-18 | Background completion notices | One deploy notice arrived 7 h late | Harness delivery delay | Check release status directly after a deploy instead of waiting on the notice |
+| 2026-12-18 | Billed one-case eval check | Blocked about 3 h | No API key available to Claude locally; owner had to run it | Decide a key location Claude may load for eval runs, or make the schema check a free offline test |
