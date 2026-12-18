@@ -14,3 +14,4 @@ Owner request 2026-12-18: track the tasks that take the most time, so they can b
 | 2026-12-17/18 | Scope changes mid-work | Several hours total | Display decisions made without asking (lifts tile hidden), headline added without being asked, then reverted | Ask before any visible change; keep changes display-only or logic-only per branch |
 | 2026-12-18 | Background completion notices | One deploy notice arrived 7 h late | Harness delivery delay | Check release status directly after a deploy instead of waiting on the notice |
 | 2026-12-18 | Billed one-case eval check | Blocked about 3 h | No API key available to Claude locally; owner had to run it | Decide a key location Claude may load for eval runs, or make the schema check a free offline test |
+| 2026-12-18 | Override simplification (one implementer run) | 48 min | Codebase-wide sweep, 158 eval cases rewritten, full gates | Same as the fix-round row |
