@@ -19,7 +19,9 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P12 History DB shadow period | Live: v336 deploy 12:18 (migrations 001-003 applied), `HISTORY_ENABLED=true` v337 12:22, recording since 12:22. `/health`: enabled, leader, warmLoaded, no error. Consumers off | Wait for 3 completed days. Owner runs the go-live report on **2026-12-17** (§5), then `HISTORY_CONSUMERS_ENABLED=true`. Claude checks `/health` daily | Owner (report, flag) |
 | Boot-race fix (Whistler 2026-12-14) | Deployed v339 (`6a2212c`) 2026-12-14 23:35 PT. Boot verified in prod logs: Whistler advisor waited 07:36:00Z, ECCC built 07:36:38Z (455 requests), advisor ran right after with the freezing level; tomorrow PROBABLY_YES; no missing inputs on any resort; no R14/H errors; one history write timeout at boot, recovered 07:40Z; memory ~410 MB of 512 | Watch memory and the 06:00 AI window in the daily check: [eval case](../ai/eval-cases/2026-12-14-whistler-overnight-storm/README.md) | Claude |
 | P13 Unified rules `DayStatus` (roadmap step 2) | Deployed v338 (`016f227`) 2026-12-14 21:56 PT, shadow (flag unset); first logs: 0 `day_status_diff`, no 5xx/crash, memory ~336 MB | Claude reads `day_status_diff` 2026-12-16/17, then asks owner to set `DAY_STATUS_MODE=on`: [2026-12-14-unified-day-status.md](../superpowers/plans/2026-12-14-unified-day-status.md) | Claude |
-| P15 AI status decider (roadmap step 3) | Built, reviewed and pushed 2026-12-16 (head f6e51f9); eval PASS at Haiku low | Owner merges `feat/ai-status-decider`, deploys with `AI_STATUS_DECIDER_MODE=shadow`, runs shadow 14+ days; before-live items in [rulings](../superpowers/plans/2026-12-15-ai-status-decider-rulings.md) | Owner |
+| P15 AI status decider (roadmap step 3) | Merged to main (f6e51f9), deployed v341, shadow mode on v342 | Run shadow 14+ days; before-live items in [rulings](../superpowers/plans/2026-12-15-ai-status-decider-rulings.md) | Owner |
+| History write timeouts (2026-12-17) | Root cause: connection setup timeout (3 s connect limit, idle pool emptied every 30 s, so each 20 min burst paid a fresh TLS handshake against 2 to 4 s DB stalls). Fix deployed v345 (`4ba6623`) 2026-12-17 15:37: one warm connection, keepalive, 10 s connect limit, one retry for decision rows, decision storage off the refresh path. No timeouts at 15:40, 16:00, 16:20 | Claude watches logs through 2026-12-18 | Claude |
+| White Pass lift feed does not reflect operations (2026-12-17) | Proven: feed showed 7/8 open all day, still open after the 15:15 and 16:00 posted closes; owner saw idle lifts on cameras. Generic fix deployed v346 (`502776c`) 2026-12-17 17:05: resorts with `liftFeedReflectsOperations: false` never use lift data; status comes from a stated closure, then the owner override plus posted hours. Prod 17:10: White Pass `CLOSED`, "Closed for the day" | Owner keeps `RESORT_OVERRIDES` for White Pass current (OPEN set v344) | Owner |
 
 ## 2. Plans
 
@@ -39,7 +41,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | P12 | [History DB v1](../superpowers/plans/2026-12-11-history-db.md) | Postgres history, recorder, warm start, D11 v2 | Done, recording (v336 `73263e2` 2026-12-14 12:18; `HISTORY_ENABLED=true` v337 12:22). Gates: build 191/191, DB 4/4, lint 302, golden OK; reviews clean; localhost and prod smoke OK | Go-live report 2026-12-17, then consumers flag (§5). Transfer skipped (copies nothing, see §5) | main |
 | P13 | [Unified rules DayStatus](../superpowers/plans/2026-12-14-unified-day-status.md) | One rules answer to the 9 status questions, read by every surface | Live in shadow (v338, 2026-12-14) | Diff log review, then `on` | merged to `main` at `016f227` |
 | P14 | [History program v2](../superpowers/plans/2026-12-12-history-program-v2.md) | Long-term retention/archive | Not started | Unblocked by P12 deploy (G21); after P12 consumers go on | n/a |
-| P15 | [AI status decider](../superpowers/plans/2026-12-15-ai-status-decider.md) | AI fills the 9 DayStatus answers, 3 checks, rules fallback, budget guard, shadow table, eval | Built, final review clean, pushed (f6e51f9) | Owner merge and deploy with shadow mode; before-live items in the rulings file | `feat/ai-status-decider` |
+| P15 | [AI status decider](../superpowers/plans/2026-12-15-ai-status-decider.md) | AI fills the 9 DayStatus answers, 3 checks, rules fallback, budget guard, shadow table, eval | Done, deployed v341, shadow mode v342 (f6e51f9) | Shadow 14+ days; before-live items in the rulings file | `feat/ai-status-decider` |
 
 ## 3. Roadmap: AI status decider (D17, [07-ai-status-decider.md](../ai/07-ai-status-decider.md))
 
@@ -63,7 +65,9 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 - **P08:** no stable Hwy 99 URL; camera OGL licence; minor-event cross-check; page colour follows resort status, not `resolveStatus`, when the road is closed (→ P13, DS3).
 - **P10:** Thu/Fri 16:00-16:30 gap; headline copy M-1; restart inside the night window reads OPERATING; no night line on a partial/unknown road (→ P13).
 - **P11:** DriveBC free-text descriptions mostly read chains as all vehicles (safe side, accepted).
-- **Unplanned:** White Pass lift feed frozen at night reads OPERATING (seen v335 00:08; 07 §5.3 "frozen feed"); candidate for P13 inputs (staleness) or its own fix.
+- **Unplanned (resolved v346, 2026-12-17):** White Pass lift feed frozen at night reads OPERATING (seen v335 00:08; 07 §5.3 "frozen feed"); candidate for P13 inputs (staleness) or its own fix.
+- **White Pass fix (v346):** the Lifts tile shows "Not confirmed" before open on a closed road; trusted resort page colour under an OPEN override with a closed road (`status-helpers.ts:121`, owner decision); trusted resorts let a decided OPEN outrank a stated closure (`compute.ts:339`, owner decision).
+- **History fix (v345):** report-queries ROLLBACK failure handling and unbounded ROLLBACK; a client is reused after a FATAL 57P01.
 - **P12 release (2026-12-14):** history road rows lack `chainsLevel` (lives on the services road summary, not core `RoadStatus`; rebase review M-3); `a152fbc` (status cache reads the status as served) has no dedicated test; "limited, all lifts running" can show together; half the lifts counts as "most". Fixed in the release: `tests/status-late-arrival.test.ts` failed during the 5-min-TTL morning peak (test fake only, prod code unchanged, also failed on `5c41218`).
 - **P12:** final-review minors (hostless URL treated local, sticky `/health` `lastErrorCode`, `HISTORY_MIGRATE=skip` warning, DOMAINS duplicate); owner questions: on-hold lifts line, 320 px verdict-pill overflow.
 
@@ -88,7 +92,10 @@ Checked 2026-12-14 12:24 against git (`origin/main`), Heroku (`is-stevens-pass-o
 
 | Release | Commit | Date | Contains |
 |---|---|---|---|
-| v337 | `73263e2` | 2026-12-14 12:22 | **Prod.** Config only: `HISTORY_ENABLED=true` (recorder on, consumers off) |
+| v346 | `502776c` | 2026-12-17 17:05 | **Prod.** Untrusted lift feed: generic `liftFeedReflectsOperations` rule, White Pass status from stated closure, override and posted hours |
+| v345 | `4ba6623` | 2026-12-17 15:37 | History connection fix: warm pool, keepalive, 10 s connect limit, decision row retry |
+| v344 | n/a | 2026-12-17 09:37 | Config only: `RESORT_OVERRIDES` White Pass OPEN |
+| v337 | `73263e2` | 2026-12-14 12:22 | Config only: `HISTORY_ENABLED=true` (recorder on, consumers off) |
 | v336 | `73263e2` | 2026-12-14 12:18 | P12 History DB (migrations 001-003), advisor lift share and snow amounts in words (no numbers, no em dashes), finalize uses the live lift window. Prod smoke 12:26: 6 resorts, 0 snow numbers, 0 lift counts, 0 em dashes; logs 0 errors |
 | v335 | `5c41218` | 2026-12-14 00:04 | P10 + P11 (batch 2, Crystal pre-open AI, snow-first) |
 | v334 | `0ec137a` | 2026-12-12 17:40 | Previous |
