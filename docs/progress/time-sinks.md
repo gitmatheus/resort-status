@@ -15,3 +15,5 @@ Owner request 2026-12-18: track the tasks that take the most time, so they can b
 | 2026-12-18 | Background completion notices | One deploy notice arrived 7 h late | Harness delivery delay | Check release status directly after a deploy instead of waiting on the notice |
 | 2026-12-18 | Billed one-case eval check | Blocked about 3 h | No API key available to Claude locally; owner had to run it | Decide a key location Claude may load for eval runs, or make the schema check a free offline test |
 | 2026-12-18 | Override simplification (one implementer run) | 48 min | Codebase-wide sweep, 158 eval cases rewritten, full gates | Same as the fix-round row |
+| 2026-12-18 | Deploy push rejected (stale info) | 1 min | Local heroku remote-tracking ref out of date, so --force-with-lease refused | Run `git fetch heroku` before `npm run deploy` |
+| 2026-12-18 | Requirement churn on the override (AI input, PRE_SEASON, page colour, animations) | About 3 h, 4 build and review rounds | Rules restated by Claude in its own words and confirmed; later owner corrections | Quote the owner verbatim in confirmations; never add components to a rule |
