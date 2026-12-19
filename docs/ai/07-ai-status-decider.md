@@ -493,6 +493,8 @@ Follows [03](03-eval-plan.md): owner sign-off on inputs and grading, no billed r
 - `AI_STATUS_ESCALATION_MODEL` (unset = off), `AI_STATUS_ESCALATIONS_PER_DAY`.
 - `AI_DAILY_BUDGET_USD`, `AI_MONTHLY_BUDGET_USD`.
 - Switching to `off` makes `DayStatus` rules + vetoes at once, with no deploy.
+- `AI_STATUS_REASONS_VISIBLE` (default false): answer reasons stay stored in `status_decisions` and reach the browser only when it is true. Unset at go-live, since the reasons need plain-language rewording first.
+- Live since v357 (2026-12-18). Go-live review fixes in that release: today's lift hours also rule out S1 `NOT_YET_OPEN` from the start of the hours, S1 `NO_LIFTS_RUNNING` outside them, and S1 `NIGHT_SCHEDULED` once a night session can no longer start (its start cutoff, else its end), in the verifier and on every request against the live clock; the pre-open bypass needs S2 `YES_PLANNED` and no `S1_RAN_LAST_OPERATING_DAY` rule; `resort_text` reads stale when its stated closure or narrative comes from a stale or failed lift feed, so stale feed text never raises the status line; prompt VALUES rule 4 names the newest day before today that the lift history shows.
 
 ### 5.6 Work breakdown [ESTIMATE]
 
