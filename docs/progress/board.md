@@ -1,6 +1,6 @@
 # ResortStatus work board
 
-**Last updated:** 2026-12-18 16:30 PST · Prod: **v352 = `8251b8f6`** = `origin/main` (White Pass lifts note deployed 2026-12-18)
+**Last updated:** 2026-12-18 16:30 PST · Prod: **v353 = `ef586df5`** = `origin/main` (White Pass lifts note deployed 2026-12-18)
 
 One view of all work: every plan, what it contains, where it stands, what is open, and what waits on the owner.
 Detail lives in each plan's own **Progress** table (start, finish, duration per task). This board links to them.
@@ -16,7 +16,7 @@ Detail lives in each plan's own **Progress** table (start, finish, duration per 
 | # | What | State | Next action | Who |
 |---|---|---|---|---|
 | 1 | Season override fix | Done. Deployed v349 (`3107d9fe`) 2026-12-18 14:50; `RESORT_OVERRIDES` White Pass and Baker `OPEN_FOR_SEASON` v350. Values: OPEN_FOR_SEASON, PRE_SEASON, SEASON_OVER; none changes a rules day output. AI decider reads them as season context. Page colour fixed per resort; snow and rain run whatever the status. Prod 14:51: health ok, White Pass UNKNOWN in hours, Baker OPEN | Claude checks White Pass after 16:00 | Claude |
-| 2 | Test run speed and development process | Analysis done ([test-perf-2026-12-18.md](test-perf-2026-12-18.md)). Branch `perf/fast-test-loop`: npm test 474.5 s to 25.5 s, Heroku build no longer reruns tests, deploy gate in `npm run deploy`. Review 8 fixes in progress | Deploy through the new gate, measure Heroku build, then create the fast-test-loop skill | Claude |
+| 2 | Test run speed and development process | Done. Deployed v353 (`ef586df5`) 2026-12-18 16:57 through the new `npm run deploy` gate: npm test 474.5 s to 25.5 s, whole deploy 85 s. Analysis: [test-perf-2026-12-18.md](test-perf-2026-12-18.md) | Follow-up branch `perf/runner-signals` (Ctrl-C cleanup, gate minors); create the fast-test-loop skill | Claude |
 | 3 | P13 Unified rules `DayStatus` + P15 AI status decider, together | Both in prod shadow (`DAY_STATUS_MODE` unset, `AI_STATUS_DECIDER_MODE=shadow` since v342) | Owner: end shadow and go live if the results are already satisfactory. Review the diff logs and shadow decisions, plus the 6 before-live items in [rulings](../superpowers/plans/2026-12-15-ai-status-decider-rulings.md) | Claude, then owner |
 | 4 | P12 History DB | Recording; `HISTORY_CONSUMERS_ENABLED=true`. Go-live report 2026-12-17 FAIL on one gate (Baker weather coverage 90.3% on 2026-12-16, needs 95%). No write errors since v345. Then roadmap step 3 (advisor decision in the DB), P14, Stevens advisor captures report | After item 3 | Claude |
 
