@@ -1,6 +1,6 @@
 # ResortStatus work board
 
-**Last updated:** 2026-12-18 17:10 PST · Prod: **v354 = `920fa822`** = `origin/main` (runner signals, gate fixes, fast-test-loop skill)
+**Last updated:** 2026-12-18 19:20 PST · Prod: **v355 = `dd624bd2`** = `origin/main` (decider noise cut, alert gap fix, S3 prompt line; includes the test speed work)
 
 One view of all work: every plan, what it contains, where it stands, what is open, and what waits on the owner.
 Detail lives in each plan's own **Progress** table (start, finish, duration per task). This board links to them.
