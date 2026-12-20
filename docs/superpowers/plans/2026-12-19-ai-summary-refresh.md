@@ -34,7 +34,7 @@
 
 ## Review Focus
 
-1. **A stored summary that contradicts the engine verdict gets served.** Examples: the pre-stop GO during a road closure, or the stop's STAY after the road reopens. The UI shows `aiDecision` as the verdict, so this silently overrides a hard stop. Tests: Task 5 `isServable`/`decideRefresh` final and bounded matrix. Task 8 "road stop transition" asserts the pre-stop GO is never served: the stop start at 08:20 and the stop clear at 09:20 each call at once (D7a) and serve the new verdict.
+1. **A stored summary that contradicts the engine verdict gets served.** Examples: the pre-stop GO during a road closure, or the stop's STAY after the road reopens. The UI shows `aiDecision` as the verdict, so this silently overrides a hard stop. Tests: Task 5 `isServable`/`decideRefresh` final and bounded matrix. Task 8 "road stop transition" asserts the pre-stop GO is never served: the stop start at 08:20 and the stop clear at 09:05 each call at once (D7a) and serve the new verdict.
 2. **The gap is measured wrongly.** Risks: wall clock instead of `context.evaluationTime`, failed attempts ignored, or `>` vs `>=` at exactly 30 minutes. Any of these lets calls land inside 30 minutes, or blocks them forever. Tests: Task 5 boundary (29 min serves, 30 min calls, failure inside gap blocks). Task 6 storm-day sequence (11:20 serves, 11:30 calls). Updated F2(3).
 3. **A no-call path still returns null while a servable summary exists.** Paths: freeze, quiet hours, budget refusal, provider failure, failed facts, closed-resort gate, missing inputs. This is the 2026-12-19 bug class. Test: Task 6 "stored summary survives every no-call path".
 4. **`stopKey` is lost on warm restore, or not stored on success.** After a restart, every hard-stop or day-over summary would then look stale and re-bill each restart and refresh. Tests: Task 2 restore round trip. Task 8 "the recap serves for the rest of the day" (23:00 no call).
@@ -105,6 +105,8 @@ test("stopKey survives set and warm restore; a malformed stopKey is not restored
 - [ ] **Step 5: Commit** `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary add src/services/ai-summary/ai-summary-cache.ts tests/services/ai-summary/ai-summary-cache.test.ts && git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary commit -m "feat(ai-summary): last known good records the stop key it explains" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
 
 ### Task 3: Season gate with the resort's stated opening day
+
+Preflight ruling: the Step 5 `git add` list also includes any test files fixed in Step 4.
 
 **Files:**
 - Modify: `src/services/resort-operations/types.ts`, `src/services/resort-operations/service.ts`, `src/advisor/AdvisorTypes.ts`, `src/advisor/AdvisorContextBuilder.ts`, `src/services/ai-summary/ai-gating.ts`
@@ -363,7 +365,6 @@ assert.deepEqual(decide({ mode: roadStop, nowMs: T0 + 10 * MINUTE }), { kind: "c
 assert.deepEqual(decide({ stored: stayEntry({ stopKey: "stop-road" }), nowMs: T0 + 10 * MINUTE }), { kind: "call", servable: null }, "a stop clearing skips the gap");
 const failedStopCall = { factsHash: "hash-z", at: T0 + 5 * MINUTE, localDate: "2026-12-08" };
 assert.deepEqual(decide({ mode: roadStop, nowMs: T0 + 10 * MINUTE, lastFailed: failedStopCall }), { kind: "none" }, "a failed stop call waits for the gap");
-assert.deepEqual(decide({ stored: stayEntry({ stopKey: "stop-road" }) }), { kind: "call", servable: null }, "stop cleared after the gap");
 console.log("refresh-policy tests passed");
 ```
 - [ ] **Step 2: Run** `npm test -- tests/services/ai-summary/refresh-policy.test.ts`. Expected FAIL: `Cannot find module '../../../src/services/ai-summary/refresh-policy'`.
@@ -384,6 +385,8 @@ console.log("refresh-policy tests passed");
 
 ### Task 6: Wire the refresh rule into generateSummary (bounded mode)
 
+Preflight rulings: (a) also modify `src/services/ai-summary/ai-gating.ts` comments only: `resolveResortClosedGate` no longer says "only inside the 16:30 slot (the caller's cache-only branch)"; describe the 16:20 opening and the general rule. Update the `generateSummary` header comment ("null on any failure or skip condition") to say null only when nothing is servable. Add ai-gating.ts to the commit. (b) Export `at(hour, minute)` and `fresh()` from `tests/services/ai-summary/fixtures/advisor-fixtures.ts` and import them in the new test files instead of copying; replace the existing local `at` in ai-summary-service.test.ts only if its signature matches.
+
 **Files:**
 - Modify: `src/services/ai-summary/ai-summary-service.ts`, `src/services/ai-summary/ai-summary-cache.ts` (remove the restart refresh set and its two functions, now unused; update the restore comment), `src/services/status-decider/budget.ts` (comment only on the `opts` parameter of `budgetAllows`), `src/advisor/advisor-policy.ts` (comment above `EVENING_TOMORROW_CALL_RESORTS`)
 - Modify: `tests/services/ai-summary/fixtures/advisor-fixtures.ts` (`makeContext` default `resortInSeasonEvidence: true`), `tests/services/ai-summary/ai-summary-service.test.ts`
@@ -393,7 +396,7 @@ console.log("refresh-policy tests passed");
 - Consumes: `resolveSummaryMode`, `isSeasonOpenForAI`, `resolveResortClosedGate`, `decideRefresh`, `getLastKnownGood`, `getLastFailedAttempt`, `budgetAllows`.
 - Produces:
   - `generateSummary` keeps its signature. The return value is a servable stored output on every path that makes no call.
-  - `export const EVENING_TOMORROW_OPENS_MINUTES = EVENING_TOMORROW_SLOT.hour * 60 + EVENING_TOMORROW_SLOT.minute - 10; // 16:20`.
+  - `const EVENING_TOMORROW_OPENS_LEAD_MINUTES = 10;` and `export const EVENING_TOMORROW_OPENS_MINUTES = EVENING_TOMORROW_SLOT.hour * 60 + EVENING_TOMORROW_SLOT.minute - EVENING_TOMORROW_OPENS_LEAD_MINUTES; // 16:20`.
   - Removed: `AI_SUMMARY_SCHEDULED_TIMES`, `SCHEDULE_TOLERANCE_MINUTES`, `isInAIGenerationWindow`, `withinSlot`, `mostRecentWindowStart`, `withinAllowedRange`, `isRestartRefreshPending`, `markRestartRefreshUsed`.
 
 - [ ] **Step 1: Failing test** `tests/services/ai-summary/ai-summary-refresh.test.ts`:
@@ -546,7 +549,7 @@ main().catch((mainError) => { console.error(mainError); process.exit(1); });
 | `9b: explicit closure after 16:30 -> null` | `null` | `deepEqual(..., first)` |
 | `9b: at most 1 evening generation per local day` | calls 2 | calls 2, label "inside the 30 minute gap" |
 | `budget: refused call yields null` | `null` | `deepEqual(refused, storedVerdict.output)` |
-- [ ] **Step 4: Run** `npm test -- tests/services/ai-summary/ai-summary-refresh.test.ts tests/services/ai-summary/ai-summary-service.test.ts tests/services/ai-summary/ai-summary-cache.test.ts tests/services/status-decider/budget.test.ts tests/day-status/legacy-surfaces.ts`. Expected PASS.
+- [ ] **Step 4: Run** `npm test -- tests/services/ai-summary/ai-summary-refresh.test.ts tests/services/ai-summary/ai-summary-service.test.ts tests/services/ai-summary/ai-summary-cache.test.ts tests/services/status-decider/budget.test.ts tests/day-status/legacy-snapshot.test.ts tests/day-status/parity.test.ts`. Expected PASS.
 - [ ] **Step 5: Commit** `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary add src/services/ai-summary/ai-summary-service.ts src/services/ai-summary/ai-summary-cache.ts src/services/status-decider/budget.ts src/advisor/advisor-policy.ts tests/services/ai-summary && git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary commit -m "feat(ai-summary): refresh on material change any time with a 30 minute gap, never hide the stored summary" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
 
 ### Task 7: Prompt support for final verdicts
@@ -607,6 +610,8 @@ test("system prompt names the final_verdict block", () => {
 - [ ] **Step 5: Commit** `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary add src/services/ai-summary/ai-summary-prompt.ts src/services/ai-summary/boundary/boundary-rules-engine.ts tests/services/ai-summary/ai-summary-prompt.test.ts && git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary commit -m "feat(ai-summary): final verdict input fact and prompt guidance" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
 
 ### Task 8: Final mode in generateSummary (hard stops and the closed-for-the-day recap)
+
+Preflight rulings: (a) import `at` and `fresh` from `./fixtures/advisor-fixtures` (Task 6) and import the type `AdvisorResult` from `../../../src/advisor/AdvisorTypes`. (b) In the `finalCases` loop, reset `fake.calls.length = 0` after each case and read the sent enum from `fake.calls[0]`, so the later asserts "partial missing data tomorrow: no provider call" (calls 0) and "out-of-range: 1 call + 1 retry" (calls 2) still hold.
 
 **Files:**
 - Modify: `src/services/ai-summary/ai-summary-service.ts`, `tests/services/ai-summary/ai-summary-service.test.ts`
@@ -706,6 +711,8 @@ assert.ok(!sentMessage(phaseClient, 0).includes("Do NOT declare the resort as cl
 
 ### Task 9: Docs and full gates
 
+Preflight ruling: also add one line for `refresh-policy.ts` to the File Map in `fetching-and-caching.md`.
+
 **Files:**
 - Modify: `src/services/ai-summary/docs/fetching-and-caching.md`, `docs/architecture/ai-summary-pipeline.md` (no `docs/ai/` directory exists in this repo)
 
@@ -723,7 +730,7 @@ assert.ok(!sentMessage(phaseClient, 0).includes("Do NOT declare the resort as cl
 - [ ] **Step 4: Run** `npm test`. Expected: every file passes.
 - [ ] **Step 5: Commit** `git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary add src/services/ai-summary/docs/fetching-and-caching.md docs/architecture/ai-summary-pipeline.md && git -C /Users/matheusgoncalves/CODE/GIT/is-stevens-open-summary commit -m "docs(ai-summary): refresh rule, final mode and season gate" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
 
-Rollout note: the first refresh after deploy finds stored entries with the old material key. Each resort+scenario then makes one call once its 30 minute gap has passed (about 12 calls, about $0.03).
+Rollout note: stored factsHash values stay valid across the deploy (D3), so a stored entry whose facts are unchanged stays current and makes no call. A call happens only where facts changed, under the 30 minute gap.
 
 ### Task 10: Deploy and post-deploy monitoring (owner requirement 2026-12-19)
 
