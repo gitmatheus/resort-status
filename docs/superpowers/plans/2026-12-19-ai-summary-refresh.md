@@ -759,7 +759,7 @@ The change is not done at deploy. After it, keep monitoring the refresh rule and
 1. Mid-day triggers only: road open, closed or partly closed; the verdict level; lifts going from not posted to posted (once a morning). 30 minute gap stays.
 2. End-of-day recap stays.
 3. A hard stop changing reason under the same verdict does not call.
-4. Summary calls start at 05:30 local.
+4. Summary calls start at 05:00 local (the first summary for today no later than 5 AM).
 5. Follow-up, separate plan: before lifts post, when yesterday operations were assessed open from any source and neither resort nor road states a closure, the early verdict may be Probably yes with a caution to check lift operations.
 
 Task 11 (narrow triggers) brief: is-stevens-open-summary .superpowers/sdd/2026-12-19-ai-summary-refresh/task-11-brief.md.
