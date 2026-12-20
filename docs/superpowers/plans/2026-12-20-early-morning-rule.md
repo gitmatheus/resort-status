@@ -191,3 +191,9 @@
 3. Rules-only fallback (AI off or failed): it stays at Your call. Recommended: keep.
 4. Ignored feed with OPEN_FOR_SEASON and nothing assessed: the AI ceiling before open is currently Go (no cap). Recommended: cap at Probably yes before lifts post, as a one-line follow-up.
 5. The AI season gate, when assessed open yesterday is true and there is no override. Recommended: allow it. For ignored-feed resorts the only source is the decider's live merge.
+
+## Owner answers (2026-12-20)
+
+1. Caution copy: the shorter line, "Lift status not posted yet. Check the resort before you go."
+2. Keep G1 as is (recent lift runs keep the Probably yes AI ceiling); do not tighten.
+3. Ignored-feed resort with the override and nothing assessed: cap the AI at Probably yes before lifts post, same as the others. In scope (Task 3).
