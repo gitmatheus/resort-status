@@ -753,3 +753,13 @@ The change is not done at deploy. After it, keep monitoring the refresh rule and
 4. Tomorrow call for a closed in-season resort: from 16:20 local under the general rule (plan default, follows D1 and D2).
 5. Missing required inputs: no call; the stored summary serves only while its verdict equals the engine verdict (plan default, safety).
 6. AI reasons on a final verdict: accepted, no UI change (D7b).
+
+## Owner answers (2026-12-20)
+
+1. Mid-day triggers only: road open, closed or partly closed; the verdict level; lifts going from not posted to posted (once a morning). 30 minute gap stays.
+2. End-of-day recap stays.
+3. A hard stop changing reason under the same verdict does not call.
+4. Summary calls start at 05:30 local.
+5. Follow-up, separate plan: before lifts post, when yesterday operations were assessed open from any source and neither resort nor road states a closure, the early verdict may be Probably yes with a caution to check lift operations.
+
+Task 11 (narrow triggers) brief: is-stevens-open-summary .superpowers/sdd/2026-12-19-ai-summary-refresh/task-11-brief.md.
