@@ -27,6 +27,8 @@ Owner principle: outside operating hours is the most important time for this app
 | G5 | Lifts Scheduled before open, with in-season evidence | Unchanged ("Planned to open today" / "Lifts scheduled today") | Unchanged |
 | G5b | Lifts Scheduled before open, no in-season evidence (opening-day morning, stale data) | The gap, evidence unsure (the schedule outweighs "no recent runs"): G1 or G2 | "Lifts scheduled today" |
 | G6 | Night-start window (Crystal Thu/Fri) | Unchanged night line | Unchanged |
+| G7 | Gap or ignored lift feed, operations assessed open yesterday (any source), no stated resort or road closure | AI ceiling Probably yes (rules keep Your call); G2 and G3 still win | Caution: "Lift status not posted yet. Check the resort before you go." |
+| G8 | Ignored lift feed with OPEN_FOR_SEASON, before lifts post, nothing assessed yesterday | AI ceiling Probably yes; a feed error keeps it; only an active stated closure removes it | Caution: the same line |
 
 ## Today, inside and after the lift window (unchanged)
 
