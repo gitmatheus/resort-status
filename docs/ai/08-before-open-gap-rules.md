@@ -27,8 +27,11 @@ Owner principle: outside operating hours is the most important time for this app
 | G5 | Lifts Scheduled before open, with in-season evidence | Unchanged ("Planned to open today" / "Lifts scheduled today") | Unchanged |
 | G5b | Lifts Scheduled before open, no in-season evidence (opening-day morning, stale data) | The gap, evidence unsure (the schedule outweighs "no recent runs"): G1 or G2 | "Lifts scheduled today" |
 | G6 | Night-start window (Crystal Thu/Fri) | Unchanged night line | Unchanged |
-| G7 | Gap or ignored lift feed, operations assessed open yesterday (any source), no stated resort or road closure | AI ceiling Probably yes (rules keep Your call); G2 and G3 still win | Caution: "Lift status not posted yet. Check the resort before you go." |
+| G7 | Before lifts post (any lift feed that loaded), operations assessed open yesterday (any source), no stated resort or road closure | AI ceiling Probably yes (rules keep Your call); G2 and G3 still win. The AI input says it operated yesterday and is not closed (bounded mode only), and the AI season gate opens only while this cap applies | Caution: "Lift status not posted yet. Check the resort before you go." |
 | G8 | Ignored lift feed with OPEN_FOR_SEASON, before lifts post, nothing assessed yesterday | AI ceiling Probably yes; a feed error keeps it; only an active stated resort or road closure removes it; G2 and G3 still win | Caution: the same line |
+| G9 | Any other resort before lifts post (owner decision 2026-12-20), whatever the lift feed: a failed feed, no feed, an open reading kept overnight, with or without an assessed day | AI ceiling Probably yes (rules keep their own verdict); only an active stated resort closure, a closed road, G2, G3 or a hard or soft stop removes it. No operated-yesterday fact, no season gate | Caution: the same line |
+
+Before lifts post means today, operating reason PENDING_HOURS, outside the night-start window (G6) and with no pre-open plan (G5). The most cautious ceiling wins. The caution is left out when the card already says "Lift status not posted yet" in a reason or the support text (owner decision 2026-12-20). While G7 to G9 apply in bounded mode, the AI input carries `liftStatusNotPosted`, so open claims fail the content check, including a pronoun or the resort's own name as the subject and future lift phrasings ("lifts will run today").
 
 ## Today, inside and after the lift window (unchanged)
 
