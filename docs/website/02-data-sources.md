@@ -113,7 +113,7 @@ Attribution shown with this data (copied from the code, `src/resorts/whistler-bl
 
 | Job | When | Code |
 |---|---|---|
-| Unified refresh | Slots on a fixed grid from 03:00 local: every 20 min, every 5 min inside the peak, none after 23:30. Delay computed by `getNextRefreshInfo`. | `src/scheduling/background-scheduler.ts:174-188`; `operating-windows.ts:346-408` |
+| Unified refresh | Slots on a fixed grid from 03:00 local: every 20 min, every 5 min inside the peak, none after 23:30 except one refresh at 00:05 local (status and recent snow only, no decider, AI, commute or camera step). Delay computed by `getNextRefreshInfo`. | `src/scheduling/background-scheduler.ts:174-188`; `operating-windows.ts:346-408` |
 | Clock source | **Only `getResortConfig(allowed[0]).scheduling`.** Per-resort peaks (White Pass 07:30, Baker 07:00) are ignored on the server; only the browser reads them via `window.RESORT_SCHEDULING_CONFIG`. | `background-scheduler.ts:85, 175-178`; `src/core/resorts/scheduling/resort-scheduling-config.ts:48-64` |
 | Per-cycle order (each resort in parallel) | 1. `getStatus(force=true)` (road, resort, alerts, power, weather, forecast, snow report, NWS alerts, cached webcam health, Reddit). 2. Recent snow intervals. 3. Advisor (+ AI). 4. Commute. 5. WSDOT camera health. | `background-scheduler.ts:106-165` |
 | NWS points | every `NWS_POINTS_REFRESH_INTERVAL_MS` (6 d) | :198-210 |

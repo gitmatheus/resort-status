@@ -91,7 +91,7 @@ Function: `resolveResortContextForRequest` (`src/core/resorts/context/resort-con
 ## Scheduling loop (summary; details in 02)
 
 - **Unified loop:** `src/scheduling/background-scheduler.ts:174-188`, slots computed by `getNextRefreshInfo` (`src/scheduling/operating-windows.ts:346-408`).
-  - Active window 03:00-23:30 local, every 20 min; 5 min during the 08:00-10:00 peak. Quiet hours: no polling.
+  - Active window 03:00-23:30 local, every 20 min; 5 min during the 08:00-10:00 peak. Quiet hours: one refresh at 00:05 local (status and recent snow, rules only: no decider, AI summary, commute or camera probe), so the cards of the new day show until 03:00.
   - **The clock uses only the first allowed resort's schedule.** Per-resort peak windows (White Pass 07:30, Mt Baker 07:00) do not change server timing.
 - **Per-resort cycle, run in parallel across allowed resorts** (`background-scheduler.ts:106-165`), in this order:
   1. `getStatus(force)`
