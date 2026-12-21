@@ -80,8 +80,7 @@ Preconditions: Q1 passes, meaning the data is not an error. A closure that has *
 | S2 scheduled day | Tomorrow is an operating day | Full range (closure irrelevant) | "Closed today as scheduled; open tomorrow." | n/a |
 | S3 weather hold | Tomorrow's wind or ice signal is lower | PROBABLY_NOT..YOUR_CALL | "Lifts on wind hold today; winds ease tomorrow." | Morning |
 | S3 weather hold | Same or worse tomorrow | STAY..PROBABLY_NOT | "Winds stay strong tomorrow; more lift holds likely." | Morning |
-| S4 power | Restore time before opening | PROBABLY_NOT..YOUR_CALL | "Power outage near the resort; the utility expects it back before morning." | On restore |
-| S4 power | No restore time, or after opening | STAY..PROBABLY_NOT | "Power outage near the resort with no restore time." | On restore |
+| S4 power | Outage listed, with or without a utility restore estimate (owner decision 2026-12-21, "Info only": the estimate never changes the verdict, ceiling, stop or caution; it reaches the decider and the summary as information, marked outdated once passed) | STAY..PROBABLY_NOT (final stop) | "Power: outage restoration not yet confirmed" | Outage leaves the utility's list |
 | S5 low snow | Any | STAY (final) until the resort announces reopening | "Closed for lack of snow." | n/a |
 | S6 road-driven | Follows the road row | Road row | Road row | Road row |
 | U unknown | Any | **STAY..PROBABLY_NOT** (default, §4) | "Closed today; we don't know yet whether that holds for tomorrow." | On reopen; morning |
