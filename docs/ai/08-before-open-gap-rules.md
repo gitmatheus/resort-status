@@ -42,7 +42,7 @@ Before lifts post means today, operating reason PENDING_HOURS, outside the night
 
 | ID | When | Decision | Copy |
 |---|---|---|---|
-| T1 | FOC + E or U | Today's closed feed says nothing about tomorrow: ops not "closed", no "Resort closed" chip. Ceiling Probably yes (rules and AI). Evening AI call eligible; the AI prompt no longer says "closed". | Conditions as usual |
+| T1 | FOC + E or U | Today's closed feed says nothing about tomorrow: ops not "closed", no "Resort closed" chip. Ceiling Probably yes (rules and AI), except once today's lifts are done and most of them ran (owner decision 2026-12-21: no ceiling then; unknown count keeps it). Evening AI call eligible; the AI prompt no longer says "closed". | Conditions as usual |
 | T2 | T1 + missed day (today's window ended with no run) | Ceiling Your call | Caution: "Lifts didn't run today. Check the resort before you go." |
 | T3 | FOC + N | Ceiling Probably not, AI eligible with that ceiling | Caution: "Lifts haven't run in recent days. Check the resort before you go." |
 | T3b | FOC with lifts Scheduled + N (the evening before opening day) | As T1 with evidence unsure: the schedule outweighs "no recent runs" (same as G5b) | Conditions as usual |
