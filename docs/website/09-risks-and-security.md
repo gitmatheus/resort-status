@@ -32,7 +32,7 @@ The terms have no privacy section, although GA is loaded. See Privacy.
 
 | Item | Finding | Evidence |
 |---|---|---|
-| Resort names | Used as the PWA `appName` per resort ("Stevens Pass Info", "Crystal Mountain Info", "Summit at Snoqualmie Info", "White Pass Info", "Mt. Baker Info"). Resort names are trademarks. | `src/resorts/*/assets/config.ts:5-7` |
+| Resort names | Used as the PWA `appName` per resort ("Stevens Pass Status", "Crystal Mountain Status", "Summit at Snoqualmie Status", "White Pass Status", "Mt. Baker Status", "Whistler Blackcomb Status"). Resort names are trademarks. | `src/resorts/*/assets/config.ts:5-7` |
 | `src/resorts/stevens/assets/header/logo.png` (500x500) | Visually checked: a generic mountain/road/bird illustration, **not** the Stevens Pass logo. Also present for Crystal. Neither appears to be referenced by code (grep). | file; grep for `header/logo.png` finds no refs |
 | `src/resorts/*/assets/body/seasonal-closure.jpg` (1200x676) | Landscape photos (the Crystal one shows Mt Rainier). **Provenance undocumented**; no EXIF credit found. | files; commits `abc1ac0`, `1c5a05e` |
 | `src/resorts/*/assets/resort.ico`, `header/header-overlay.*`, `brand/mark.svg` | Provenance undocumented. Overlays may be derived from resort maps; not verified. | files |
