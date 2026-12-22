@@ -46,7 +46,7 @@ Feeds: W2 plan OD1 and Tasks 1-3 ([plan](../superpowers/plans/2026-12-08-w2-ai-q
 | **S1 Pre-season / season over** | `RESORT_OVERRIDES` `CLOSED`/`SEASON_OVER`; Baker "closed for the season" (`mt-baker/.../source-parser.ts:249-252`) | Closed tomorrow unless the opening date is tomorrow. No opening-date field. | Until the announced date |
 | **S2 Scheduled non-operating day** (limited early-season days, lift-specific days) | **Can't detect.** No operating calendar (`resorts/*/scheduling/scheduling-config.ts` has hours only). | Fully predictable if we had the calendar | Calendar |
 | **S3 Weather hold (wind, ice)** | Lifts `On-Hold`/`Closed` during hours; no reason field | Depends on tomorrow's wind and ice forecast (Q6) | Usually hours |
-| **S4 Power outage** | `powerStatus` (Stevens, Crystal, Summit only); restore time dropped (F5) | Restore time before opening | Varies |
+| **S4 Power outage** | `powerStatus` (Stevens, Crystal, Summit only); the restore estimate and whether it passed reach the AI as information only | Not from the estimate. Info only (owner decision 2026-12-21): a utility restore estimate never changes a verdict, cap, stop or caution | Varies |
 | **S5 Low snow** | Free text only (banners) | Won't fix overnight. Resorts announce reopenings ahead of time. | Days or more |
 | **S6 Resort closed because the road is closed** | Road + resort both closed | Follows the road. The stated reason may differ: Stevens cited snow while US 2 was cut in Dec 2025 ([KUOW](https://www.kuow.org/economy/2025-12-23/is-stevens-pass-closed-because-of-a-lack-of-snow-or-is-it-just-saying-that-to-avoid-refunds)) | Follows the road |
 | **U Unknown** | Closed, with no category or text match | Treat with the default (§4) | n/a |
