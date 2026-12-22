@@ -20,7 +20,7 @@ Paths are relative to `is-stevens-open`. "RC" = `src/resorts/<dir>/config/runtim
 | Field | Value | Evidence |
 |---|---|---|
 | name / shortName | Stevens Pass / Stevens Pass | `stevens/config/resort-config.ts:35-37` |
-| PWA appName / subtitle | "Stevens Pass Info" / "Cascade Mountains of Washington" | `stevens/assets/config.ts:5, 32` |
+| PWA appName / subtitle | "Stevens Pass Status" / "Cascade Mountains of Washington" | `stevens/assets/config.ts:5, 32` |
 | Elevations ft (base/mid/peak) | 4056 / 4848 / 5570 | `stevens/config/runtime-config.ts:51-66` |
 | Altitude bands m | 1232 / 1506 / 1781 | RC :34-49 |
 | NOAA point / OpenSnow point | 47.7441, -121.0909 | RC :8-15 |
@@ -47,7 +47,7 @@ Paths are relative to `is-stevens-open`. "RC" = `src/resorts/<dir>/config/runtim
 | Field | Value | Evidence |
 |---|---|---|
 | name / shortName | Crystal Mountain / Crystal Mountain | `crystal/config/resort-config.ts:34-36` |
-| PWA appName / subtitle | "Crystal Mountain Info" / "Mount Rainier National Park" | `crystal/assets/config.ts:5, 31` |
+| PWA appName / subtitle | "Crystal Mountain Status" / "Mount Rainier National Park" | `crystal/assets/config.ts:5, 31` |
 | Elevations ft | 4400 / 5636 / 6872 | RC :101-116 |
 | Altitude bands m | 1341 / 1718 / 2095 | RC :84-99 |
 | NOAA point (also used as OpenSnow point) | 46.9354, -121.475 | RC :29-48; CFG :39-41 |
@@ -73,7 +73,7 @@ Paths are relative to `is-stevens-open`. "RC" = `src/resorts/<dir>/config/runtim
 | Field | Value | Evidence |
 |---|---|---|
 | name / shortName | Summit at Snoqualmie / Summit Snoqualmie | `summit-snoqualmie/config/resort-config.ts:35-37` |
-| PWA appName / subtitle | "Summit at Snoqualmie Info" / "Snoqualmie Pass, Washington" | `summit-snoqualmie/assets/config.ts:7, 34` |
+| PWA appName / subtitle | "Summit at Snoqualmie Status" / "Snoqualmie Pass, Washington" | `summit-snoqualmie/assets/config.ts:7, 34` |
 | Elevations ft | 3022 / 4200 / 5400 (peak = Alpental summit) | RC :50-61 |
 | Altitude bands m | 921 / 1280 / 1646 | RC :33-44 |
 | NOAA / OpenSnow point | 47.4247, -121.4163 | RC :9-14 |
@@ -99,7 +99,7 @@ Paths are relative to `is-stevens-open`. "RC" = `src/resorts/<dir>/config/runtim
 | Field | Value | Evidence |
 |---|---|---|
 | name / shortName | White Pass / White Pass | `white-pass/config/resort-config.ts:35-37` |
-| PWA appName / subtitle | "White Pass Info" / "Cascade Range of Washington" | `white-pass/assets/config.ts:6, 33` |
+| PWA appName / subtitle | "White Pass Status" / "Cascade Range of Washington" | `white-pass/assets/config.ts:6, 33` |
 | Elevations ft | 4500 / 5525 / 6550 | RC :56-67 |
 | Altitude bands m | 1372 / 1684 / 1996 | RC :39-50 |
 | NOAA / OpenSnow point | 46.6378, -121.3915 | RC :12-17 |
@@ -125,7 +125,7 @@ Paths are relative to `is-stevens-open`. "RC" = `src/resorts/<dir>/config/runtim
 |---|---|---|
 | name / shortName | Mt. Baker / Mt. Baker | `mt-baker/config/resort-config.ts:35-37` |
 | Elevation labels | White Salmon / Heather Meadows / Pan Dome | CFG :52-56 |
-| PWA appName / subtitle | "Mt. Baker Info" / "North Cascades of Washington" | `mt-baker/assets/config.ts:6, 33` |
+| PWA appName / subtitle | "Mt. Baker Status" / "North Cascades of Washington" | `mt-baker/assets/config.ts:6, 33` |
 | Elevations ft | 3500 / 4300 / 5089 (Mountain Stats page; the live report differs) | RC :5-8, 57-68 |
 | Altitude bands m | 1067 / 1311 / 1551 | RC :40-51 |
 | NOAA / OpenSnow point | 48.8617, -121.6789 | RC :13-18 |
@@ -154,7 +154,7 @@ Branch `fix/vail-page-feed`, slice 3 (skeleton). Not launched: listed in `UNLAUN
 | Field | Value | Evidence |
 |---|---|---|
 | name / shortName | Whistler Blackcomb / Whistler Blackcomb | `whistler-blackcomb/config/resort-config.ts:19-20` |
-| PWA appName / subtitle | "Whistler Blackcomb Info" / "Coast Mountains of British Columbia" | `whistler-blackcomb/assets/config.ts:11, 25` |
+| PWA appName / subtitle | "Whistler Blackcomb Status" / "Coast Mountains of British Columbia" | `whistler-blackcomb/assets/config.ts:11, 25` |
 | Timezone | `America/Vancouver` (the only non-LA resort) | `resort-config.ts:21` |
 | Elevations ft (base/mid/peak) | 2214 / 6070 / 7497 (village / Roundhouse / highest lift) | `config/runtime-config.ts:5-7, 53-70` |
 | Forecast points | village 50.115, -122.949; mid/peak 50.06, -122.95 (refined in slice 4) | RC :14-32 |
@@ -240,6 +240,14 @@ What `SEASON_OVER` does:
   8. Add PWA assets and add the folder to `RESORT_WEB_APP_DIRS` in `src/core/server.ts:392-398`.
   9. Add a source adapter if needed.
   10. Run `type-check`, `build:light` and `test`.
+  11. Publish the resort page and its SEO (checklist below).
+- **Resort page and SEO (step 11):** each launched resort has its own page at `/<resortKey>`, built from config. Full checklist: `is-stevens-open/design/modularity/resort-onboarding-playbook.md`, Section 13 (added on branch `feat/resort-pages`, 2026-12-21).
+  1. Fill the config fields that feed the page: `name` (`config/resort-config.ts`), `ui.resortHomepageUrl` (same file), the `commute.destination` lat and lon (`config/runtime-config.ts`), and `appName` as `"<Resort> Status"` (`assets/config.ts`). They feed the title, description, JSON-LD (name, location, official site link) and the home screen name.
+  2. These come automatically once the key is allowed: the `/<resortKey>` page, title, description, canonical URL, JSON-LD, the first paint `h1` `<Resort> Status`, the "Other resorts" links on every other resort page, the sitemap entry and `lastmod`. `public/robots.txt` needs no change.
+  3. Launch it: remove the key from `UNLAUNCHED_RESORT_KEYS` (`src/core/resorts/types/index.ts`) and add it to the production `ALLOWED_RESORT_KEYS` config var. Production pins that list, so a missing key gets no page and no sitemap entry.
+  4. Add the key to the test lists that name launched keys: `LAUNCHED_KEYS` in `tests/resort-page-route.test.ts` and `PRODUCTION_KEYS` in `tests/resort-page-route-all-resorts.test.ts`.
+  5. After the deploy: `curl` the new page and check the title, the `h1` and the JSON-LD; check the new link on the other resort pages and in `/sitemap.xml`; then in Google Search Console resubmit the sitemap and use "Request indexing" on the new URL; resubmit the sitemap in Bing Webmaster Tools; run the new URL in the Rich Results Test.
+  6. Keep the rules: verdicts and summaries stay inside `data-nosnippet`; the `h1`, description and links stay outside it; no live status in JSON-LD, title or description; `robots.txt` allows AI search bots and blocks AI training crawlers.
 - **Road alerts and power:** playbook :238-345. The tech spec must name the alert source, corridor, utility API, radius and customer threshold. With no power API, omit the provider; it fails open.
 - **Cost of a new resort today:** about 20 files plus about 12 registry edits plus a server.ts edit. This is the main friction for a data-driven app.
 

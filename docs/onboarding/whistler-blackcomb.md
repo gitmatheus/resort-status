@@ -231,6 +231,7 @@ Other licence risks found in the Canada research:
    - Known: with the road closed and the resort operating, the API status is `ROAD_PARTIAL_RESORT_OPEN` and the advisor says "Road closed toward the resort"; the page banner and body class still follow the resort status (pre-existing, same for WA; product question for the owner).
 6. **Optional:** border waits, BC Hydro, Avalanche Canada, road weather, BC Transit.
 7. **Validation:** playbook checks (`type-check`, `build:light`, `npm test`), local run with the resort switch, every tile checked, then 1 week in shadow mode before WB AI verdicts are shown.
+8. **Resort page and SEO (launch):** Whistler Blackcomb gets its own page at `/whistler-blackcomb` from config, like every launched resort. Follow the checklist in `is-stevens-open/design/modularity/resort-onboarding-playbook.md`, Section 13 (summary in `docs/website/01-resorts.md`, "Onboarding process"). For WB: confirm `name`, `ui.resortHomepageUrl`, the `commute.destination` lat and lon and `appName` ("Whistler Blackcomb Status") are final; remove `whistler-blackcomb` from `UNLAUNCHED_RESORT_KEYS`; keep it in the production `ALLOWED_RESORT_KEYS`; then run the post-deploy checks and the Search Console, Bing and Rich Results steps for `https://resortstatus.com/whistler-blackcomb`.
 
 ## 7. Known facts to verify on official pages (for SUMMARY.md)
 
