@@ -489,7 +489,7 @@ Follows [03](03-eval-plan.md): owner sign-off on inputs and grading, no billed r
 ### 5.5 Kill switch and config (names only)
 
 - `AI_STATUS_DECIDER_MODE` = `off` (default) / `shadow` / `live`, readable per question group.
-- `AI_STATUS_MODEL` (default `claude-haiku-5-5`), `AI_STATUS_EFFORT` (default `low`), `AI_STATUS_MAX_TOKENS` (default 5,000 since eval run 4: thinking counts toward the cap, and every eval run 4 fallback was a `max_tokens` stop at 3,000).
+- `AI_STATUS_MODEL` (default `claude-haiku-5-5`), `AI_STATUS_EFFORT` (default `low`), `AI_STATUS_MAX_TOKENS` (default 5,000 since eval run 4: thinking counts toward the cap, and every eval run 4 fallback was a `max_tokens` stop at 3,000; default 8,000 since 2026-12-24, owner decision, after production answers reached 5,000, with the attempt timeout raised from 30 s to 45 s to fit them).
 - `AI_STATUS_ESCALATION_MODEL` (unset = off), `AI_STATUS_ESCALATIONS_PER_DAY`.
 - `AI_DAILY_BUDGET_USD`, `AI_MONTHLY_BUDGET_USD`.
 - Switching to `off` makes `DayStatus` rules + vetoes at once, with no deploy.
