@@ -135,3 +135,51 @@ Monthly calls ≈ resorts × (slots × 0.75 + 1 event) × 1.15 × 30 [ESTIMATE]
 | 100× app users | unchanged | unchanged | unchanged | unchanged | unchanged |
 
 Takeaway: Sonnet 5.5 as the primary model fits the cap only at today's scope. A Haiku-primary hybrid scales to 10 resorts with room to spare, if the eval shows it meets the quality bar.
+
+## 7. Community lift area reports (measured 2026-12-23, real data)
+
+The status decider reads community posts and replies and may report that a named lift area opens or stays closed. This section is the measured baseline for what that adds. Unlike §2 to §6, the numbers here are measured, not estimates.
+
+### 7.1 Decider baseline (`status_decisions`, last 4 days, 596 calls)
+
+| Term | Value |
+|---|---|
+| Calls | About 150 a day across 6 resorts |
+| Cost per call | $0.00285 on average, about $0.42 a day |
+| Daily cap | `DECIDER_DAILY_CAP_USD = 0.5` |
+| Input per call | 4,941 new tokens plus 4,202 cache reads |
+| Output per call | 3,501 tokens |
+| Community excerpt | 0 to 1,081 characters of a fact sheet of about 10,000 characters |
+| Stevens calls a day | About 26 (the 15 minute debounce) |
+
+Of 579 hash triggered calls, about 5 changed only the community block. Other blocks drive nearly every call.
+
+### 7.2 Size of the added text
+
+1. Tokens per character: a regression over the stored sheets gives 0.379 tokens per JSON character. Plain comment text runs lower, so 0.38 is the upper bound used here.
+2. Real replies (one off script, OAuth, top 5 per displayed post, 240 character cap per line):
+
+| Resort | Posts | Replies | Replies in the last 24 h | Reply characters, top 5 |
+|---|---|---|---|---|
+| Stevens | 5 | 22 | 18 | 2,180 |
+| Crystal | 5 | 27 | 22 | 3,295 |
+| Whistler | 5 | 31 | 31 | 3,977 |
+| Summit | 1 | 4 | 4 | 699 |
+| White Pass, Baker | 0 | 0 | 0 | 0 |
+
+### 7.3 Reddit rate limit
+
+`x-ratelimit-remaining` went from 993 to 977 over our calls, about 1,000 per 10 minute window. The feature adds at most 30 calls per 20 minutes, about 1.5 a minute.
+
+### 7.4 Added cost
+
+1. Tokens: Stevens about +830 input tokens a call, Whistler about +1,500. At Haiku 5.5's $0.10 per million input tokens, about +$0.02 a day for all resorts.
+2. Triggers: 75 new replies arrived in 24 h. If each one caused a call, that would be about +$0.21 a day, which crosses the cap. Owner decision 2026-12-23 (item 13): a new post or reply never triggers a call, so the added cost is the token cost only.
+3. The report instructions are sent only to a resort with the community switch on, with community lines and named lift areas. Report lines ride inside the existing required `reasons` string, so every call sends the base output schema. A resort with the switch off sends the same call as before.
+4. The decider eval for the new cases (3 cases, 3 repetitions) is projected at $0.0572 worst case, about $0.03 expected, against the $20 eval cap. Measured on Haiku 5.5: the curveball-community-* cases 15 calls $0.0314, the injection case 3 calls $0.0089, the recorded Stevens cases 18 calls $0.0331 (measured before their community lines were removed), 0 fallbacks.
+
+### 7.5 Checks after deploy
+
+1. Decider calls a day and cost stay under $0.50, and the call count does not rise above the baseline in 7.1.
+2. The `[reddit] rate limit` remaining stays above 900.
+3. `lift_area_reports` holds claims and outcomes, never post or reply text.
